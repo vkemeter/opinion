@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="stroke: var(--ink)">
+  <style>:root { --blue-light: #e6f3ff; --ink: #333; --orange: #ff8700; --white: #fff; }</style>
+  <circle cx="48" cy="48" r="46" stroke="none" style="fill: var(--blue-light)"/>
+  <rect x="20" y="16" width="50" height="64" rx="5" style="fill: var(--white)"/>
+  <path d="M30 32h30M30 42h24M30 52h28M30 62h18"/>
+  <circle cx="70" cy="24" r="12" stroke="none" style="fill: var(--orange)"/>
+  <text x="70" y="29" font-family="system-ui, sans-serif" font-size="14" font-weight="800" stroke="none" text-anchor="middle" style="fill: var(--white)">3</text>
+</svg>

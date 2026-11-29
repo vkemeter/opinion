@@ -98,6 +98,18 @@ docs: ## Render the documentation to Documentation-GENERATED-temp/
 docs-test: ## Render the documentation in test mode (fails on warnings)
 	$(DOCS_RUN) --minimal-test
 
+.PHONY: pages
+pages: ## Build the promo page into .Build/pages/ (needs install-browser)
+	rm -rf .Build/pages
+	mkdir -p .Build/pages/images
+	cp -R Build/Pages/index.html Build/Pages/styles.css Build/Pages/favicon.svg Build/Pages/illustrations Build/Pages/media .Build/pages/
+	cp Documentation/Images/Opinion-Logo.svg Documentation/Images/fonda.png .Build/pages/images/
+	node Build/Pages/build-images.mjs .Build/pages/images
+
+.PHONY: pages-media
+pages-media: ## Record the promo page videos and screenshots (env: see Build/Pages/record.mjs)
+	node Build/Pages/record.mjs
+
 .PHONY: ci
 ci: check test-unit test-functional-all test-browser ## Run everything the CI runs (also PHP 8.5)
 	$(MAKE) test-unit test-functional PHP=8.5 DB=sqlite
