@@ -1,7 +1,7 @@
 /**
- * Writes the screenshots of the promo page as WebP per breakpoint into the given directory:
- * <name>-mobile.webp (crop of the relevant part), <name>-tablet.webp and <name>-desktop.webp
- * (whole image). Encoded by Playwright's Chromium, so no image tool is needed. Usage: node Build/Pages/build-images.mjs <target-dir>
+ * Writes the screenshots of the promo page as WebP into the given directory: <name>-crop.webp
+ * (the relevant part, shown on the page at every width) and <name>-full.webp (the whole image,
+ * opened by a click on the crop). Encoded by Playwright's Chromium, so no image tool is needed. Usage: node Build/Pages/build-images.mjs <target-dir>
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -15,20 +15,21 @@ const { chromium } = require('playwright');
 const docs = join(packagePath, 'Documentation', 'Images');
 const own = join(packagePath, 'Build', 'Pages', 'screenshots');
 
-// Mobile crop per screenshot in source pixels: the part the section text talks about, 16:9 like
-// the laptop screen (the two screenshots outside the laptop keep their own ratio).
+// Crop per screenshot in source pixels: the part the section text talks about, 16:9 like the
+// laptop screen (the two screenshots outside the laptop keep their own ratio). VideoRecording
+// has none: the open menu and the recording bar are too far apart for a crop.
 const screenshots = {
   AnnotationEditor: { dir: docs, crop: [0, 280, 1280, 720] },
   ModuleDetailView: { dir: docs, crop: [490, 870, 960, 540] },
-  PageModuleFeedback: { dir: docs, crop: [560, 230, 710, 400] },
-  AdminPanelPageFeedback: { dir: docs, crop: [20, 170, 760, 250] },
+  PageModuleFeedback: { dir: docs, crop: [560, 200, 710, 400] },
+  AdminPanelPageFeedback: { dir: docs, crop: [20, 180, 760, 240] },
   DashboardWidgets: { dir: docs, crop: [255, 140, 505, 220] },
-  VideoRecording: { dir: own, crop: [80, 0, 640, 360] },
+  VideoRecording: { dir: own },
   CollectedDetails: { dir: own, crop: [250, 140, 1030, 580] },
   Email: { dir: own, crop: [320, 60, 960, 540] },
   ExtensionConfiguration: { dir: own, crop: [170, 170, 960, 540] },
 };
-const widths = { tablet: 1200, desktop: 1600, mobile: 800 };
+const widths = { crop: 1280, full: 1600 };
 
 const target = process.argv[2];
 if (!target) {
@@ -63,7 +64,7 @@ try {
         let binary = '';
         for (const byte of bytes) binary += String.fromCharCode(byte);
         return { data: btoa(binary), width: canvas.width, height: canvas.height };
-      }, { dataUrl, crop: variant === 'mobile' ? crop : null, maxWidth });
+      }, { dataUrl, crop: variant === 'crop' ? crop : null, maxWidth });
       writeFileSync(join(target, `${name}-${variant}.webp`), Buffer.from(result.data, 'base64'));
       console.log(`${name}-${variant}.webp ${result.width}x${result.height}`);
     }

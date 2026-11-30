@@ -9,102 +9,66 @@
   <meta property="og:title" content="Opinion: feedback with screenshots for TYPO3">
   <meta property="og:description" content="Editors send feedback with a marked-up screenshot or a video from the website or the TYPO3 backend.">
   <meta property="og:type" content="website">
+  <meta property="og:image" content="https://vkemeter.github.io/opinion/images/AnnotationEditor-crop.webp">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <a class="skip-link" href="#features">Skip to the features</a>
+  <!-- Appears when the feature list scrolls out at the top; see .bar in styles.css -->
+  <nav class="bar" aria-label="Sections">
+    <a class="bar__home" href="#top" aria-label="Opinion: back to the top"><img src="images/Opinion-Logo.svg" width="200" height="81" alt=""></a>
+    <ul id="bar-menu" popover>
+        <li><a href="#screenshots">Screenshots</a></li>
+        <li><a href="#video">Video</a></li>
+        <li><a href="#details">Collected details</a></li>
+        <li><a href="#backend">Backend</a></li>
+        <li><a href="#open-feedback">Open feedback</a></li>
+        <li><a href="#email">Email</a></li>
+        <li><a href="#options">Options</a></li>
+        <li><a href="#channels">Own channels</a></li>
+    </ul>
+    <button class="bar__toggle" type="button" popovertarget="bar-menu" aria-label="Sections">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <script type="module">
+      const menu = document.getElementById('bar-menu');
+      menu.addEventListener('click', (event) => event.target.closest('a') && menu.matches(':popover-open') && menu.hidePopover());
+    </script>
+  </nav>
   <header class="hero">
     <div class="wrap">
       <div>
         <img class="hero__logo" src="images/Opinion-Logo.svg" width="200" height="81" alt="Opinion">
         <h1>Feedback, right where it happens</h1>
         <p>Opinion is a TYPO3 extension for feedback from editors. They report a problem from the website or the backend, and the screenshot, the page and the browser details come with it.</p>
-        <a class="button" href="#features">See the features</a>
+        <p class="hero__requires">Requires TYPO3 14.3+ and PHP 8.4+</p>
+        <code class="install">composer require vkemeter/opinion</code>
+        <div class="hero__actions">
+          <a class="button" href="https://docs.typo3.org/p/vkemeter/opinion/main/en-us/Installation/Index.html">Installation</a>
+          <a href="#features">See the features</a>
+        </div>
       </div>
       <img src="illustrations/hero.svg" width="600" height="440" fetchpriority="high" alt="A person at a desk reads an email with the subject Website is broken! and has three question marks above the head.">
     </div>
   </header>
   <main>
-    <section class="features" id="features" aria-labelledby="features-title">
+    <nav class="features" id="features" aria-labelledby="features-title">
       <div class="wrap">
         <h2 class="section-title" id="features-title">What Opinion does</h2>
-        <ul class="cards">
-        <li>
-          <a href="#screenshots">
-            <article class="card">
-              <img src="illustrations/screenshot.svg" width="96" height="96" alt="">
-              <h3>Screenshots</h3>
-              <p>Capture the current tab and mark the spot that is wrong.</p>
-            </article>
-          </a>
-        </li>
-        <li>
-          <a href="#video">
-            <article class="card">
-              <img src="illustrations/video.svg" width="96" height="96" alt="">
-              <h3>Video</h3>
-              <p>Record the tab when a still image does not show the problem.</p>
-            </article>
-          </a>
-        </li>
-        <li>
-          <a href="#details">
-            <article class="card">
-              <img src="illustrations/details.svg" width="96" height="96" alt="">
-              <h3>Collected details</h3>
-              <p>Browser, server and page details are attached to each feedback entry.</p>
-            </article>
-          </a>
-        </li>
-        <li>
-          <a href="#backend">
-            <article class="card">
-              <img src="illustrations/backend.svg" width="96" height="96" alt="">
-              <h3>Backend</h3>
-              <p>Each feedback entry is a record with a status and a conversation.</p>
-            </article>
-          </a>
-        </li>
-        <li>
-          <a href="#open-feedback">
-            <article class="card">
-              <img src="illustrations/open-feedback.svg" width="96" height="96" alt="">
-              <h3>Open feedback</h3>
-              <p>The admin panel, the page module and the dashboard list what is still open.</p>
-            </article>
-          </a>
-        </li>
-        <li>
-          <a href="#email">
-            <article class="card">
-              <img src="illustrations/email.svg" width="96" height="96" alt="">
-              <h3>Email</h3>
-              <p>Your team gets the message and the screenshot by email.</p>
-            </article>
-          </a>
-        </li>
-        <li>
-          <a href="#options">
-            <article class="card">
-              <img src="illustrations/options.svg" width="96" height="96" alt="">
-              <h3>Options</h3>
-              <p>Switch off email, video or single details.</p>
-            </article>
-          </a>
-        </li>
-        <li>
-          <a href="#channels">
-            <article class="card">
-              <img src="illustrations/channels.svg" width="96" height="96" alt="">
-              <h3>Own channels</h3>
-              <p>Send feedback to your own system, for example as a GitLab issue.</p>
-            </article>
-          </a>
-        </li>
+        <ul class="jump">
+          <li><a href="#screenshots"><img src="illustrations/screenshot.svg" width="96" height="96" alt="">Screenshots</a></li>
+          <li><a href="#video"><img src="illustrations/video.svg" width="96" height="96" alt="">Video</a></li>
+          <li><a href="#details"><img src="illustrations/details.svg" width="96" height="96" alt="">Collected details</a></li>
+          <li><a href="#backend"><img src="illustrations/backend.svg" width="96" height="96" alt="">Backend</a></li>
+          <li><a href="#open-feedback"><img src="illustrations/open-feedback.svg" width="96" height="96" alt="">Open feedback</a></li>
+          <li><a href="#email"><img src="illustrations/email.svg" width="96" height="96" alt="">Email</a></li>
+          <li><a href="#options"><img src="illustrations/options.svg" width="96" height="96" alt="">Options</a></li>
+          <li><a href="#channels"><img src="illustrations/channels.svg" width="96" height="96" alt="">Own channels</a></li>
         </ul>
       </div>
-    </section>
+    </nav>
     <div class="details">
     <section class="detail" id="screenshots" aria-labelledby="screenshots-title">
       <div class="wrap">
@@ -116,28 +80,23 @@
           <p>Editors open the feedback dialog in the frontend or in the backend. The browser takes a screenshot of the current tab, and in the editor they mark what is wrong before they send it.</p>
           <dl class="icon-list">
           <div>
-            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M13 2c.6 0 1 .4 1 1v10c0 .6-.4 1-1 1H3c-.6 0-1-.4-1-1V3c0-.6.4-1 1-1zm0-1H3c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-2-2-2"/></svg>
-            <dt>Rectangle</dt>
+            <dt><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M13 2c.6 0 1 .4 1 1v10c0 .6-.4 1-1 1H3c-.6 0-1-.4-1-1V3c0-.6.4-1 1-1zm0-1H3c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-2-2-2"/></svg>Rectangle</dt>
             <dd>Frames an area.</dd>
           </div>
           <div>
-            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3.354 13.354 11.5 5.207V10h1V3.5H6v1h4.793l-8.147 8.146z"/></svg>
-            <dt>Arrow</dt>
+            <dt><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3.354 13.354 11.5 5.207V10h1V3.5H6v1h4.793l-8.147 8.146z"/></svg>Arrow</dt>
             <dd>Points at an element.</dd>
           </div>
           <div>
-            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 2h10v3h-1.25V3.5h-3V12.5H10V14H6v-1.5h1.25v-9h-3V5H3z"/></svg>
-            <dt>Pin with comment</dt>
+            <dt><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 2h10v3h-1.25V3.5h-3V12.5H10V14H6v-1.5h1.25v-9h-3V5H3z"/></svg>Pin with comment</dt>
             <dd>Sets a numbered badge with its own comment. The comments are listed in the module and in the email.</dd>
           </div>
           <div>
-            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8.071 3h.141C11.889 3.143 15 5.286 15 8.069c0 1.254-.699 2.427-1.849 3.314l-.792-.792c.956-.713 1.572-1.625 1.641-2.562 0-1.154-1.057-2.447-2.538-3.168.148.433.296.866.296 1.443a3.55 3.55 0 0 1-1.101 2.586L6.901 5.133c.315-.272.73-.442 1.144-.442.282 0 .423-.141.423-.282s-.282-.282-.423-.282c-.59 0-1.15.214-1.594.556L5.198 3.43A9.6 9.6 0 0 1 8.071 3M2 8.029c0 2.02 2.64 3.924 6 3.971a8 8 0 0 0 1.96-.272l.85.85A9.4 9.4 0 0 1 8 13c-4.03 0-7-2.286-7-5 0-1.287.7-2.478 1.858-3.374l.712.712C2.582 6.069 2 7.048 2 8.029m2.351-1.91 3.79 3.79-.087.001c-2.074 0-3.703-1.587-3.703-3.606zM2.354 1.646l12 12a.5.5 0 0 1-.708.708l-12-12a.5.5 0 0 1 .708-.708"/></svg>
-            <dt>Black out</dt>
+            <dt><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8.071 3h.141C11.889 3.143 15 5.286 15 8.069c0 1.254-.699 2.427-1.849 3.314l-.792-.792c.956-.713 1.572-1.625 1.641-2.562 0-1.154-1.057-2.447-2.538-3.168.148.433.296.866.296 1.443a3.55 3.55 0 0 1-1.101 2.586L6.901 5.133c.315-.272.73-.442 1.144-.442.282 0 .423-.141.423-.282s-.282-.282-.423-.282c-.59 0-1.15.214-1.594.556L5.198 3.43A9.6 9.6 0 0 1 8.071 3M2 8.029c0 2.02 2.64 3.924 6 3.971a8 8 0 0 0 1.96-.272l.85.85A9.4 9.4 0 0 1 8 13c-4.03 0-7-2.286-7-5 0-1.287.7-2.478 1.858-3.374l.712.712C2.582 6.069 2 7.048 2 8.029m2.351-1.91 3.79 3.79-.087.001c-2.074 0-3.703-1.587-3.703-3.606zM2.354 1.646l12 12a.5.5 0 0 1-.708.708l-12-12a.5.5 0 0 1 .708-.708"/></svg>Black out</dt>
             <dd>Covers personal data that must not be sent.</dd>
           </div>
           <div>
-            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M12 11V5c0-.6-.4-1-1-1H6v1h4.6c.3 0 .4.1.4.2V15h1v-3h3v-1z"/><path d="M8.8 11H5.2c-.1 0-.2-.1-.2-.2V1H4v3H1v1h3v6c0 .6.4 1 1 1h5v-1z"/></svg>
-            <dt>Crop</dt>
+            <dt><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M12 11V5c0-.6-.4-1-1-1H6v1h4.6c.3 0 .4.1.4.2V15h1v-3h3v-1z"/><path d="M8.8 11H5.2c-.1 0-.2-.1-.2-.2V1H4v3H1v1h3v6c0 .6.4 1 1 1h5v-1z"/></svg>Crop</dt>
             <dd>Only the part inside the frame is sent.</dd>
           </div>
           </dl>
@@ -145,16 +104,11 @@
         </div>
       <figure class="laptop">
         <div class="laptop__screen">
-          <picture>
-            <source media="(width >= 1024px)" srcset="images/AnnotationEditor-desktop.webp" type="image/webp" width="1280" height="1000">
-            <source media="(width >= 600px)" srcset="images/AnnotationEditor-tablet.webp" type="image/webp" width="1200" height="938">
-            <source srcset="images/AnnotationEditor-mobile.webp" type="image/webp" width="800" height="450">
-            <img src="images/AnnotationEditor-desktop.webp" width="1280" height="1000" loading="lazy" alt="The screenshot editor with a red rectangle around a text and two numbered pins; the comment box of pin 2 is open.">
-          </picture>
+          <a class="shot" href="images/AnnotationEditor-full.webp"><img src="images/AnnotationEditor-crop.webp" width="1280" height="720" loading="lazy" alt="The screenshot editor with a red rectangle around a text and two numbered pins; the comment box of pin 2 is open."></a>
         </div>
       </figure>
       <figure class="video">
-          <video controls muted playsinline loading="lazy" preload="none" width="1280" height="720" poster="media/screenshot-poster.webp" aria-describedby="screenshot-caption">
+          <video controls muted playsinline preload="none" width="1280" height="720" poster="media/screenshot-poster.webp" aria-labelledby="screenshots-title" aria-describedby="screenshot-caption">
             <source media="(width >= 1024px)" src="media/screenshot-desktop.webm" type="video/webm">
             <source media="(width >= 600px)" src="media/screenshot-tablet.webm" type="video/webm">
             <source src="media/screenshot-mobile.webm" type="video/webm">
@@ -174,16 +128,11 @@
         </div>
       <figure class="laptop">
         <div class="laptop__screen">
-          <picture>
-            <source media="(width >= 1024px)" srcset="images/VideoRecording-desktop.webp" type="image/webp" width="1280" height="720">
-            <source media="(width >= 600px)" srcset="images/VideoRecording-tablet.webp" type="image/webp" width="1200" height="675">
-            <source srcset="images/VideoRecording-mobile.webp" type="image/webp" width="640" height="360">
-            <img src="images/VideoRecording-desktop.webp" width="1280" height="720" loading="lazy" alt="The website during a recording: the menu Erleben is open, and a bar at the bottom shows Recording, the time left and a Stop button.">
-          </picture>
+          <a class="shot" href="images/VideoRecording-full.webp"><img src="images/VideoRecording-crop.webp" width="1280" height="720" loading="lazy" alt="The website during a recording: the menu Erleben is open, and a bar at the bottom shows Recording, the time left and a Stop button."></a>
         </div>
       </figure>
       <figure class="video">
-          <video controls muted playsinline loading="lazy" preload="none" width="1280" height="720" poster="media/video-poster.webp" aria-describedby="video-caption">
+          <video controls muted playsinline preload="none" width="1280" height="720" poster="media/video-poster.webp" aria-labelledby="video-title" aria-describedby="video-caption">
             <source media="(width >= 1024px)" src="media/video-desktop.webm" type="video/webm">
             <source media="(width >= 600px)" src="media/video-tablet.webm" type="video/webm">
             <source src="media/video-mobile.webm" type="video/webm">
@@ -202,18 +151,15 @@
           <p>Each feedback entry carries the details a developer asks for first. The editor does not have to type them.</p>
           <dl class="icon-list">
             <div>
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M1.5 5.5h13"/></svg>
-              <dt>Browser</dt>
+              <dt><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M1.5 5.5h13"/></svg>Browser</dt>
               <dd>Browser and language, screen and window size, colour scheme, URL and page title.</dd>
             </div>
             <div>
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><rect x="2.5" y="2" width="11" height="5" rx="1"/><rect x="2.5" y="9" width="11" height="5" rx="1"/><path d="M5 4.5h1M5 11.5h1"/></svg>
-              <dt>Server</dt>
+              <dt><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><rect x="2.5" y="2" width="11" height="5" rx="1"/><rect x="2.5" y="9" width="11" height="5" rx="1"/><path d="M5 4.5h1M5 11.5h1"/></svg>Server</dt>
               <dd>TYPO3 and PHP version, application context, the anonymised IP address.</dd>
             </div>
             <div>
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M3.5 1.5h6l3 3v10h-9z"/><path d="M9.5 1.5v3h3M5.5 8h5M5.5 10.5h5"/></svg>
-              <dt>Page and module</dt>
+              <dt><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M3.5 1.5h6l3 3v10h-9z"/><path d="M9.5 1.5v3h3M5.5 8h5M5.5 10.5h5"/></svg>Page and module</dt>
               <dd>The page with site, language and workspace, or the backend module the editor was in.</dd>
             </div>
           </dl>
@@ -221,12 +167,7 @@
         </div>
       <figure class="laptop">
         <div class="laptop__screen">
-          <picture>
-            <source media="(width >= 1024px)" srcset="images/CollectedDetails-desktop.webp" type="image/webp" width="1280" height="720">
-            <source media="(width >= 600px)" srcset="images/CollectedDetails-tablet.webp" type="image/webp" width="1200" height="675">
-            <source srcset="images/CollectedDetails-mobile.webp" type="image/webp" width="800" height="450">
-            <img src="images/CollectedDetails-desktop.webp" width="1280" height="720" loading="lazy" alt="The collected details of a feedback in the module: the group Browser and device is open and lists page title, user agent, language and time zone.">
-          </picture>
+          <a class="shot" href="images/CollectedDetails-full.webp"><img src="images/CollectedDetails-crop.webp" width="1030" height="580" loading="lazy" alt="The collected details of a feedback in the module: the group Browser and device is open and lists page title, user agent, platform and language."></a>
         </div>
       </figure>
       </div>
@@ -247,16 +188,11 @@
         </div>
       <figure class="laptop">
         <div class="laptop__screen">
-          <picture>
-            <source media="(width >= 1024px)" srcset="images/ModuleDetailView-desktop.webp" type="image/webp" width="1600" height="1412">
-            <source media="(width >= 600px)" srcset="images/ModuleDetailView-tablet.webp" type="image/webp" width="1200" height="1059">
-            <source srcset="images/ModuleDetailView-mobile.webp" type="image/webp" width="800" height="450">
-            <img src="images/ModuleDetailView-desktop.webp" width="1600" height="1412" loading="lazy" alt="The detail view in the module Feedback with the message, the status In progress and the attached screenshot.">
-          </picture>
+          <a class="shot" href="images/ModuleDetailView-full.webp"><img src="images/ModuleDetailView-crop.webp" width="960" height="540" loading="lazy" alt="The conversation of a feedback entry in the module: a question from the administrator, the answer of the editor and the field for a reply."></a>
         </div>
       </figure>
       <figure class="video">
-          <video controls muted playsinline loading="lazy" preload="none" width="1280" height="720" poster="media/backend-poster.webp" aria-describedby="backend-caption">
+          <video controls muted playsinline preload="none" width="1280" height="720" poster="media/backend-poster.webp" aria-labelledby="backend-title" aria-describedby="backend-caption">
             <source media="(width >= 1024px)" src="media/backend-desktop.webm" type="video/webm">
             <source media="(width >= 600px)" src="media/backend-tablet.webm" type="video/webm">
             <source src="media/backend-mobile.webm" type="video/webm">
@@ -279,32 +215,17 @@
             <li>With the TYPO3 dashboard installed, three widgets show open feedback, new messages and the latest feedback.</li>
           </ul>
           <div class="shots">
-          <picture>
-            <source media="(width >= 1024px)" srcset="images/AdminPanelPageFeedback-desktop.webp" type="image/webp" width="1280" height="900">
-            <source media="(width >= 600px)" srcset="images/AdminPanelPageFeedback-tablet.webp" type="image/webp" width="1200" height="844">
-            <source srcset="images/AdminPanelPageFeedback-mobile.webp" type="image/webp" width="760" height="250">
-            <img src="images/AdminPanelPageFeedback-desktop.webp" width="1280" height="900" loading="lazy" alt="The admin panel tab Feedback on this page with two open entries, their date and status.">
-          </picture>
-          <picture>
-            <source media="(width >= 1024px)" srcset="images/DashboardWidgets-desktop.webp" type="image/webp" width="1280" height="900">
-            <source media="(width >= 600px)" srcset="images/DashboardWidgets-tablet.webp" type="image/webp" width="1200" height="844">
-            <source srcset="images/DashboardWidgets-mobile.webp" type="image/webp" width="505" height="220">
-            <img src="images/DashboardWidgets-desktop.webp" width="1280" height="900" loading="lazy" alt="Dashboard with the widgets Open feedback (3), New messages (1) and Latest feedback.">
-          </picture>
+          <a class="shot" href="images/AdminPanelPageFeedback-full.webp"><img src="images/AdminPanelPageFeedback-crop.webp" width="760" height="240" loading="lazy" alt="The admin panel tab Feedback on this page with two open entries, their date and status."></a>
+          <a class="shot" href="images/DashboardWidgets-full.webp"><img src="images/DashboardWidgets-crop.webp" width="505" height="220" loading="lazy" alt="The dashboard widgets Open feedback (3) and New messages (1)."></a>
           </div>
         </div>
       <figure class="laptop">
         <div class="laptop__screen">
-          <picture>
-            <source media="(width >= 1024px)" srcset="images/PageModuleFeedback-desktop.webp" type="image/webp" width="1280" height="900">
-            <source media="(width >= 600px)" srcset="images/PageModuleFeedback-tablet.webp" type="image/webp" width="1200" height="844">
-            <source srcset="images/PageModuleFeedback-mobile.webp" type="image/webp" width="710" height="400">
-            <img src="images/PageModuleFeedback-desktop.webp" width="1280" height="900" loading="lazy" alt="The page module of the page Über uns with a box Open feedback on this page: 3, listing each entry with status and date.">
-          </picture>
+          <a class="shot" href="images/PageModuleFeedback-full.webp"><img src="images/PageModuleFeedback-crop.webp" width="710" height="400" loading="lazy" alt="The page module of the page Über uns with a box Open feedback on this page: 3, listing each entry with status and date."></a>
         </div>
       </figure>
       <figure class="video">
-          <video controls muted playsinline loading="lazy" preload="none" width="1280" height="720" poster="media/open-feedback-poster.webp" aria-describedby="open-feedback-caption">
+          <video controls muted playsinline preload="none" width="1280" height="720" poster="media/open-feedback-poster.webp" aria-labelledby="open-feedback-title" aria-describedby="open-feedback-caption">
             <source media="(width >= 1024px)" src="media/open-feedback-desktop.webm" type="video/webm">
             <source media="(width >= 600px)" src="media/open-feedback-tablet.webm" type="video/webm">
             <source src="media/open-feedback-mobile.webm" type="video/webm">
@@ -324,16 +245,11 @@
         </div>
       <figure class="laptop">
         <div class="laptop__screen">
-          <picture>
-            <source media="(width >= 1024px)" srcset="images/Email-desktop.webp" type="image/webp" width="1280" height="720">
-            <source media="(width >= 600px)" srcset="images/Email-tablet.webp" type="image/webp" width="1200" height="675">
-            <source srcset="images/Email-mobile.webp" type="image/webp" width="800" height="450">
-            <img src="images/Email-desktop.webp" width="1280" height="720" loading="lazy" alt="The feedback email in a mail client: sent to the team, reply-to the editor, with category, severity, sender and message.">
-          </picture>
+          <a class="shot" href="images/Email-full.webp"><img src="images/Email-crop.webp" width="960" height="540" loading="lazy" alt="The feedback email in a mail client: sent to the team, reply-to the editor, with the subject, the category and the severity."></a>
         </div>
       </figure>
       <figure class="video">
-          <video controls muted playsinline loading="lazy" preload="none" width="1280" height="720" poster="media/email-poster.webp" aria-describedby="email-caption">
+          <video controls muted playsinline preload="none" width="1280" height="720" poster="media/email-poster.webp" aria-labelledby="email-title" aria-describedby="email-caption">
             <source media="(width >= 1024px)" src="media/email-desktop.webm" type="video/webm">
             <source media="(width >= 600px)" src="media/email-tablet.webm" type="video/webm">
             <source src="media/email-mobile.webm" type="video/webm">
@@ -359,12 +275,7 @@
         </div>
       <figure class="laptop">
         <div class="laptop__screen">
-          <picture>
-            <source media="(width >= 1024px)" srcset="images/ExtensionConfiguration-desktop.webp" type="image/webp" width="1280" height="720">
-            <source media="(width >= 600px)" srcset="images/ExtensionConfiguration-tablet.webp" type="image/webp" width="1200" height="675">
-            <source srcset="images/ExtensionConfiguration-mobile.webp" type="image/webp" width="800" height="450">
-            <img src="images/ExtensionConfiguration-desktop.webp" width="1280" height="720" loading="lazy" alt="The extension configuration of Opinion with the tabs Basic, Email, Storage, Video and Collected details; the field Disabled delivery channels contains email.">
-          </picture>
+          <a class="shot" href="images/ExtensionConfiguration-full.webp"><img src="images/ExtensionConfiguration-crop.webp" width="960" height="540" loading="lazy" alt="The extension configuration of Opinion: the field Disabled delivery channels contains email, below it the categories and the statuses."></a>
         </div>
       </figure>
       </div>

@@ -39,6 +39,7 @@
   --mark-yellow: #ffd000;
   --mark-blue: #0078e0;
   --radius: 12px;
+  --bar: 3.5rem;
   --space: clamp(3rem, 2rem + 4vw, 6rem);
   --gutter: clamp(1rem, 0.5rem + 2.5vw, 2.5rem);
 }
@@ -173,6 +174,37 @@ code {
     color: var(--ink-soft);
     font-size: clamp(1.125rem, 1rem + 0.5vw, 1.3125rem);
   }
+
+  .hero__requires {
+    margin-block-end: 0.5rem;
+    color: var(--ink);
+    font-size: 1rem;
+    font-weight: 700;
+  }
+}
+
+.install {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-block-end: 1.5rem;
+  padding: 0.625rem 0.875rem;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--white);
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  /* One click selects the whole command for copying, without JavaScript */
+  user-select: all;
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.75rem;
+  font-weight: 700;
 }
 
 .hero__logo {
@@ -181,7 +213,7 @@ code {
 }
 
 .features {
-  padding-block: var(--space);
+  padding-block: calc(var(--space) * 0.75);
 }
 
 .section-title {
@@ -190,86 +222,39 @@ code {
   letter-spacing: -0.01em;
 }
 
-.cards {
+.jump {
   display: grid;
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.5rem 2rem;
   margin: 0;
   padding: 0;
   list-style: none;
 
-  @container style(--from-tablet: 1) {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  @container style(--from-desktop: 1) {
-    grid-template-columns: repeat(4, 1fr);
-  }
-
   a {
-    display: block;
-    height: 100%;
-    border-radius: var(--radius);
-    color: inherit;
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    padding-block: 0.5rem;
+    color: var(--ink);
+    font-weight: 700;
     text-decoration: none;
 
     &:hover {
-      .card {
-        border-color: var(--blue);
-        transform: translateY(-2px);
-
-        @media (prefers-reduced-motion: reduce) {
-          transform: none;
-        }
-      }
-
-      h3 {
-        color: var(--blue-text);
-      }
+      color: var(--blue-text);
+      text-decoration: underline;
     }
-  }
-}
-
-.card {
-  display: grid;
-  grid-template-columns: 4rem 1fr;
-  column-gap: 1rem;
-  align-items: start;
-  height: 100%;
-  padding: 1.25rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--white);
-  align-content: start;
-  transition: border-color 0.15s, transform 0.15s;
-
-  @container style(--from-desktop: 1) {
-    grid-template-columns: 1fr;
-    row-gap: 0.5rem;
   }
 
   img {
-    grid-row: span 2;
-    width: 4rem;
-
-    @container style(--from-desktop: 1) {
-      grid-row: auto;
-    }
-  }
-
-  h3 {
-    margin: 0.25rem 0;
-    font-size: 1.125rem;
-  }
-
-  p {
-    margin: 0;
-    color: var(--ink-soft);
-    font-size: 0.9375rem;
+    flex: none;
+    width: 3rem;
   }
 }
 
 .detail {
   padding-block: var(--space);
+  /* The fixed bar covers the top of the viewport */
+  view-timeline-inset: var(--bar) 0;
   scroll-margin-block-start: 1rem;
 
   &:nth-child(odd) {
@@ -325,7 +310,7 @@ code {
 
     .laptop {
       position: sticky;
-      inset-block-start: 2rem;
+      inset-block-start: calc(var(--bar) + 1.5rem);
       grid-row: 1 / span 2;
       grid-column: 2;
       margin-block-start: 0.5rem;
@@ -348,8 +333,10 @@ code {
   }
 }
 
-.detail__text > :first-child {
-  margin-block-start: 0;
+.detail__text {
+  > :first-child {
+    margin-block-start: 0;
+  }
 }
 
 .detail__head {
@@ -370,14 +357,15 @@ code {
   margin: 1.5rem 0;
 
   > div {
-    display: grid;
-    grid-template-columns: 2.25rem 1fr;
-    column-gap: 0.75rem;
-    align-items: start;
+    position: relative;
+    min-height: 2.25rem;
+    padding-inline-start: 3rem;
   }
 
   svg {
-    grid-row: span 2;
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
     width: 2.25rem;
     height: 2.25rem;
     padding: 0.5rem;
@@ -474,6 +462,13 @@ code {
   }
 }
 
+/* Links to the whole screenshot */
+.shot {
+  display: block;
+  border-radius: 8px;
+  cursor: zoom-in;
+}
+
 .shots {
   display: grid;
   gap: 1rem;
@@ -481,6 +476,11 @@ code {
 
   @container style(--from-tablet: 1) {
     grid-template-columns: 1fr 1fr;
+  }
+
+  /* Beside the laptop the text column is too narrow for two readable screenshots */
+  @container style(--from-desktop: 1) {
+    grid-template-columns: 1fr;
   }
 
   img {
@@ -563,6 +563,305 @@ code {
 
 .footer__logo {
   width: 7.5rem;
+}
+
+/*
+ * Section bar: slides in while the feature list scrolls out at the top and marks the section
+ * below it. Scroll-driven animations, no JavaScript; without support the bar stays hidden and the
+ * page works as before.
+ */
+.bar {
+  display: none;
+}
+
+@supports (animation-timeline: view()) {
+  body {
+    timeline-scope: --jump, --sections, --screenshots, --video, --details, --backend, --open-feedback, --email, --options, --channels;
+  }
+
+  .jump {
+    view-timeline: --jump block;
+  }
+
+  /* All feature sections together: the indicator is shown while one of them is below the bar */
+  .details {
+    view-timeline: --sections block;
+    view-timeline-inset: var(--bar) 0;
+
+    /*
+     * The last section must be able to scroll up to the bar, otherwise it never becomes current.
+     * 8rem stays below the footer height, so the page only gets the space it needs plus a little.
+     */
+    > :last-child {
+      min-height: calc(100lvh - var(--bar) - 8rem);
+    }
+  }
+
+  #screenshots {
+    view-timeline-name: --screenshots;
+  }
+
+  #video {
+    view-timeline-name: --video;
+  }
+
+  #details {
+    view-timeline-name: --details;
+  }
+
+  #backend {
+    view-timeline-name: --backend;
+  }
+
+  #open-feedback {
+    view-timeline-name: --open-feedback;
+  }
+
+  #email {
+    view-timeline-name: --email;
+  }
+
+  #options {
+    view-timeline-name: --options;
+  }
+
+  #channels {
+    view-timeline-name: --channels;
+  }
+
+  .bar {
+    --link-pad: 0.375rem;
+
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    height: var(--bar);
+    /* Aligned with .wrap */
+    padding-inline: max(var(--gutter), (100% - 72rem) / 2);
+    border-block-end: 1px solid var(--line);
+    background: var(--white);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    animation: bar-in linear both;
+    animation-timeline: --jump;
+    animation-range: exit-crossing 0% exit-crossing 100%;
+
+    /* A popover (the burger menu) below desktop; from desktop on the bar shows it inline */
+    ul {
+      position: relative;
+      inset: auto;
+      display: flex;
+      gap: 0.25rem 0.5rem;
+      width: auto;
+      height: auto;
+      margin: 0;
+      padding: 0;
+      overflow-x: auto;
+      border: 0;
+      background: none;
+      color: inherit;
+      list-style: none;
+      scrollbar-width: thin;
+
+      @container style(--from-desktop: 0) {
+        &:not(:popover-open) {
+          display: none;
+        }
+
+        &:popover-open {
+          position: fixed;
+          inset: var(--bar) 0 auto;
+          flex-direction: column;
+          gap: 0;
+          padding: 0.5rem calc(var(--gutter) - var(--link-pad)) 1rem;
+          border-block-end: 1px solid var(--line);
+          background: var(--white);
+          box-shadow: 0 0.75rem 1.5rem rgb(0 0 0 / 0.08);
+        }
+
+        /* In the vertical menu the current entry is marked by its colour only */
+        &::after {
+          display: none;
+        }
+      }
+
+      /*
+       * One indicator that glides to the hovered or focused entry, otherwise to the current
+       * section (its link gets anchor-name --current from the animation "current"). Left and right
+       * follow the anchor and are transitioned, so the line moves instead of jumping.
+       */
+      @supports (anchor-name: --a) {
+        &::after {
+          content: "";
+          position: absolute;
+          position-anchor: --current;
+          inset-block-end: 0.5rem;
+          left: calc(anchor(left) + var(--link-pad));
+          right: calc(anchor(right) + var(--link-pad));
+          height: 3px;
+          border-radius: 2px;
+          background: var(--blue);
+          opacity: max(var(--on, 0), var(--hover, 0));
+          transition: left 0.3s ease, right 0.3s ease, opacity 0.15s;
+          animation: on linear none;
+          animation-timeline: --sections;
+          animation-range: exit-crossing 0% exit-crossing 100%;
+        }
+
+        &:has(li:hover, :focus-visible) {
+          --hover: 1;
+
+          &::after {
+            position-anchor: --hover;
+          }
+        }
+      }
+    }
+
+    a {
+      color: var(--ink);
+      text-decoration: none;
+      white-space: nowrap;
+
+      &:hover {
+        color: var(--blue-text);
+      }
+    }
+
+    li a {
+      display: block;
+      /* Room for the inset focus ring; the indicator subtracts it again */
+      padding: 1rem var(--link-pad);
+      animation: current linear none;
+      animation-range: exit-crossing 0% exit-crossing 100%;
+
+      /* Inside the list (a scroll container) an outer ring would be cut off at the top and bottom */
+      &:focus-visible {
+        outline-offset: -3px;
+      }
+
+      @container style(--from-desktop: 0) {
+        padding-block: 0.75rem;
+      }
+    }
+
+    li:is(:hover, :has(:focus-visible)) {
+      anchor-name: --hover;
+    }
+
+    li:nth-child(1) a {
+      animation-timeline: --screenshots;
+    }
+
+    li:nth-child(2) a {
+      animation-timeline: --video;
+    }
+
+    li:nth-child(3) a {
+      animation-timeline: --details;
+    }
+
+    li:nth-child(4) a {
+      animation-timeline: --backend;
+    }
+
+    li:nth-child(5) a {
+      animation-timeline: --open-feedback;
+    }
+
+    li:nth-child(6) a {
+      animation-timeline: --email;
+    }
+
+    li:nth-child(7) a {
+      animation-timeline: --options;
+    }
+
+    li:nth-child(8) a {
+      animation-timeline: --channels;
+    }
+  }
+
+  @supports (anchor-name: --a) {
+    @keyframes on {
+      from,
+      to {
+        --on: 1;
+      }
+    }
+  }
+
+  .bar__toggle {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-inline-start: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--ink);
+    cursor: pointer;
+
+    &:hover,
+    .bar:has(ul:popover-open) & {
+      color: var(--blue-text);
+    }
+
+    svg {
+      width: 1.5rem;
+      height: 1.5rem;
+    }
+
+    @container style(--from-desktop: 1) {
+      display: none;
+    }
+  }
+
+  .bar__home {
+    flex: none;
+
+    img {
+      width: 5.5rem;
+    }
+  }
+
+  /* Hidden (and out of the tab order) until the feature list leaves the viewport */
+  @keyframes bar-in {
+    from {
+      visibility: hidden;
+      translate: 0 -100%;
+    }
+
+    to {
+      visibility: visible;
+      translate: 0 0;
+    }
+  }
+
+  @keyframes current {
+    from,
+    to {
+      color: var(--blue-text);
+      anchor-name: --current;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    @keyframes bar-in {
+      from {
+        visibility: hidden;
+      }
+
+      to {
+        visibility: visible;
+      }
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
