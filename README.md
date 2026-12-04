@@ -50,6 +50,11 @@ the latest feedback.
   `videoMaxDuration` (60 s need `upload_max_filesize = 10M`,
   `post_max_size = 12M`)
 
+> [!NOTE]
+> For TYPO3 v13.4, use the branch
+> [`typo3-v13`](https://github.com/vkemeter/opinion/tree/typo3-v13): same
+> features, no releases (`composer require vkemeter/opinion:dev-typo3-v13`).
+
 ## Installation
 
 ```bash

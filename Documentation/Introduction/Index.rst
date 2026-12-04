@@ -73,6 +73,11 @@ Requirements
     :ref:`configuration-video-upload-limits`
 *   A configured mail transport for the email delivery
 
+..  note::
+    For TYPO3 v13.4, use the branch
+    `typo3-v13 <https://github.com/vkemeter/opinion/tree/typo3-v13>`__: same
+    features, no releases (`composer require vkemeter/opinion:dev-typo3-v13`).
+
 ..  _languages:
 
 Languages
