@@ -20,6 +20,11 @@ Known problems
     all other controls work with the keyboard.
 *   Images on the page and the document size are only part of the admin panel
     details when the page was rendered without cache.
+*   After an update the browser may keep parts of the old JavaScript in its
+    cache. The feedback dialog then looks broken, for example without a close
+    button or with the title next to the text. Reload the page without cache
+    (:kbd:`Ctrl` + :kbd:`Shift` + :kbd:`R`, on macOS :kbd:`Cmd` +
+    :kbd:`Shift` + :kbd:`R`) or clear the browser cache.
 
 Report problems on
 `GitHub <https://github.com/vkemeter/opinion/issues>`__.

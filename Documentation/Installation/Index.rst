@@ -50,6 +50,9 @@ This creates
 Updating from version 1, also run the upgrade wizard, see
 :ref:`administration-upgrade`.
 
+After an update, editors may need to reload the page without cache once, see
+:ref:`known-problems`.
+
 The dashboard widgets need the TYPO3 dashboard, which is optional:
 
 ..  code-block:: bash
