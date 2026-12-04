@@ -31,7 +31,7 @@
 		"a9f/typo3-fractor": "^1.1",
 		"friendsofphp/php-cs-fixer": "^3.95",
 		"kubawerlos/php-cs-fixer-custom-fixers": "^3.37",
-		"phpstan/phpstan": "^2.1",
+		"phpstan/phpstan": "~2.3.0",
 		"phpstan/phpstan-phpunit": "^2.0",
 		"phpstan/phpstan-strict-rules": "^2.0",
 		"rector/rector": "~2.8.0",
