@@ -54,7 +54,7 @@ final class PageFeedbackModule extends AbstractModule implements ShortInfoProvid
         return $this->accessChecker->hasAccess($this->getBackendUserOrNull()) && $this->countOpenFeedback() > 0;
     }
 
-    public static function getCurrentPageUid(): int
+    private static function getCurrentPageUid(): int
     {
         $request = $GLOBALS['TYPO3_REQUEST'] ?? null;
         $routing = $request instanceof ServerRequestInterface ? $request->getAttribute('routing') : null;

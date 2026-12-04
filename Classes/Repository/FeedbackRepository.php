@@ -332,7 +332,8 @@ final readonly class FeedbackRepository
     }
 
     /**
-     * Newest first, with the sender's name from be_users.
+     * Newest first, with the sender's name from be_users. Only the columns of the list and the
+     * dashboard widget, not the large details (context, client info, delivery log, pins).
      *
      * @param int|null $senderUid only feedback of this backend user, null = all
      * @return list<array<string, mixed>>
@@ -340,7 +341,21 @@ final readonly class FeedbackRepository
     public function findPage(int $limit, int $offset, ?int $senderUid = null, ?FeedbackFilter $filter = null): array
     {
         return $this->createListQuery($senderUid, $filter)
-            ->select('feedback.*', 'sender.username AS sender_username', 'sender.realName AS sender_name')
+            ->select(
+                'feedback.uid',
+                'feedback.crdate',
+                'feedback.status',
+                'feedback.category',
+                'feedback.severity',
+                'feedback.source',
+                'feedback.message',
+                'feedback.screenshot',
+                'feedback.video',
+                'feedback.delivery_status',
+                'feedback.system_info',
+                'sender.username AS sender_username',
+                'sender.realName AS sender_name',
+            )
             ->orderBy('feedback.crdate', 'DESC')
             ->addOrderBy('feedback.uid', 'DESC')
             ->setMaxResults($limit)
