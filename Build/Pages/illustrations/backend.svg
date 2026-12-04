@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="stroke: var(--ink)">
+  <style>:root { --blue: #008eff; --blue-light: #e6f3ff; --ink: #333; --white: #fff; }</style>
+  <circle cx="48" cy="48" r="46" stroke="none" style="fill: var(--blue-light)"/>
+  <path d="M14 26a6 6 0 0 1 6-6h38a6 6 0 0 1 6 6v20a6 6 0 0 1-6 6H32l-10 9v-9h-2a6 6 0 0 1-6-6z" style="fill: var(--white)"/>
+  <path d="M24 31h30M24 40h20"/>
+  <path d="M82 50a6 6 0 0 0-6-6H46a6 6 0 0 0-6 6v14a6 6 0 0 0 6 6h18l9 8v-8h3a6 6 0 0 0 6-6z" style="fill: var(--blue)"/>
+  <path d="M49 55h22M49 62h12" style="stroke: var(--white)"/>
+</svg>

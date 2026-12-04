@@ -14,8 +14,6 @@ use TYPO3\CMS\Core\Routing\PageArguments;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Vkemeter\Opinion\Adminpanel\PageFeedbackModule;
 use Vkemeter\Opinion\Adminpanel\PageFeedbackSubModule;
-use Vkemeter\Opinion\Domain\Category;
-use Vkemeter\Opinion\Domain\FeedbackStatus;
 use Vkemeter\Opinion\Domain\Severity;
 use Vkemeter\Opinion\Domain\Source;
 use Vkemeter\Opinion\Domain\Submission;
@@ -34,13 +32,17 @@ final class PageFeedbackModuleTest extends FunctionalTestCase
         $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($this->setUpBackendUser(3));
     }
 
+    /**
+     * Scenario: Two open feedback
+     * Scenario: Backend feedback of the page
+     */
     #[Test]
     public function entryShowsTheNumberOfOpenFrontendFeedbackOfThePage(): void
     {
         $this->addFeedback(12, Source::Frontend, 'Teaser of the admin', 1);
         $this->addFeedback(12, Source::Frontend, 'Teaser of the reporter', 3);
         $this->addFeedback(12, Source::Backend, 'From the page module', 1);
-        $this->addFeedback(12, Source::Frontend, 'Done', 1, FeedbackStatus::Closed);
+        $this->addFeedback(12, Source::Frontend, 'Done', 1, 'closed');
         $this->addFeedback(13, Source::Frontend, 'Other page', 1);
         $this->renderPage(12);
 
@@ -52,6 +54,26 @@ final class PageFeedbackModuleTest extends FunctionalTestCase
         self::assertSame(['opinion_page_list'], array_keys($module->getSubModules()));
     }
 
+    /**
+     * Scenario: Own closed status
+     */
+    #[Test]
+    public function ownClosedStatusesAreNotCounted(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['opinion']['statuses'] = 'new,closed,rejected';
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['opinion']['closedStatuses'] = 'closed,rejected';
+        $this->addFeedback(12, Source::Frontend, 'Open', 1);
+        $this->addFeedback(12, Source::Frontend, 'Rejected', 1, 'rejected');
+        $this->renderPage(12);
+
+        $module = $this->loadModules()['opinion_page'] ?? null;
+        self::assertInstanceOf(PageFeedbackModule::class, $module);
+        self::assertSame('1', $module->getShortInfo());
+    }
+
+    /**
+     * Scenario: Nothing open
+     */
     #[Test]
     public function entryIsHiddenWithoutOpenFrontendFeedbackOrWithoutAccess(): void
     {
@@ -72,10 +94,14 @@ final class PageFeedbackModuleTest extends FunctionalTestCase
         self::assertArrayNotHasKey('opinion_page', $this->loadModules(), 'user who may not send feedback');
     }
 
+    /**
+     * Scenario: Two open feedback
+     * Scenario: Markup in a message
+     */
     #[Test]
     public function listShowsTextDateAndStatusOnlyEscaped(): void
     {
-        $this->addFeedback(12, Source::Frontend, '<script>alert(1)</script>', 1, FeedbackStatus::InProgress, '2026-11-02 09:30');
+        $this->addFeedback(12, Source::Frontend, '<script>alert(1)</script>', 1, 'in_progress', '2026-11-02 09:30');
         $this->addFeedback(12, Source::Backend, 'From the page module', 1);
         $subModule = $this->get(PageFeedbackSubModule::class);
 
@@ -90,6 +116,9 @@ final class PageFeedbackModuleTest extends FunctionalTestCase
         self::assertStringNotContainsString('<a ', $content, 'no link for editors');
     }
 
+    /**
+     * Scenario: Link for administrators
+     */
     #[Test]
     public function administratorsGetALinkToTheDetailView(): void
     {
@@ -103,6 +132,9 @@ final class PageFeedbackModuleTest extends FunctionalTestCase
         self::assertStringNotContainsString('token=', $content, 'shareable URL');
     }
 
+    /**
+     * Not in the spec or the documentation: the admin panel list shows ten entries and the number of the others (candidate for the spec)
+     */
     #[Test]
     public function listShowsTenAndTellsHowManyMore(): void
     {
@@ -138,10 +170,10 @@ final class PageFeedbackModuleTest extends FunctionalTestCase
         return $this->get(ModuleLoader::class)->validateSortAndInitializeModules($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['adminpanel']['modules']);
     }
 
-    private function addFeedback(int $pageUid, Source $source, string $message, int $senderUid, FeedbackStatus $status = FeedbackStatus::New, string $date = 'now'): void
+    private function addFeedback(int $pageUid, Source $source, string $message, int $senderUid, string $status = 'new', string $date = 'now'): void
     {
         $repository = $this->get(FeedbackRepository::class);
-        $uid = $repository->add(new Submission($message, Category::Bug, Severity::Low, $source, $senderUid, new \DateTimeImmutable($date), context: ['pageUid' => $pageUid]), null);
+        $uid = $repository->add(new Submission($message, 'bug', Severity::Low, $source, $senderUid, new \DateTimeImmutable($date), context: ['pageUid' => $pageUid]), null);
         $repository->updateStatus($uid, $status);
     }
 }

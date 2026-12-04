@@ -1,5 +1,6 @@
 <html
 	xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
+	xmlns:opinion="http://typo3.org/ns/Vkemeter/Opinion/ViewHelpers"
 	xmlns:core="http://typo3.org/ns/TYPO3/CMS/Core/ViewHelpers"
 	xmlns:be="http://typo3.org/ns/TYPO3/CMS/Backend/ViewHelpers"
 	data-namespace-typo3-fluid="true">
@@ -38,10 +39,10 @@
 			</div>
 			<f:render
 				section="Select"
-				arguments="{name: 'status', label: 'tx_opinion_feedback.status', prefix: 'status', options: filterOptions.status, value: filter.status}" />
+				arguments="{name: 'status', label: 'tx_opinion_feedback.status', options: filterOptions.status, labels: filterLabels.status, value: filter.status}" />
 			<f:render
 				section="Select"
-				arguments="{name: 'category', label: 'tx_opinion_feedback.category', prefix: 'category', options: filterOptions.category, value: filter.category}" />
+				arguments="{name: 'category', label: 'tx_opinion_feedback.category', options: filterOptions.category, labels: filterLabels.category, value: filter.category}" />
 			<f:render
 				section="Select"
 				arguments="{name: 'severity', label: 'tx_opinion_feedback.severity', prefix: 'severity', options: filterOptions.severity, value: filter.severity}" />
@@ -90,7 +91,7 @@
 								<f:if condition="{isAdmin}">
 									<th>{f:translate(extensionName: 'opinion', key: 'tx_opinion_feedback.delivery_status')}</th>
 								</f:if>
-								<th><span class="visually-hidden">{f:translate(extensionName: 'opinion', key: 'tx_opinion_feedback.screenshot')}</span></th>
+								<th><span class="visually-hidden">{f:translate(extensionName: 'opinion', key: 'module.list.capture')}</span></th>
 							</tr>
 						</thead>
 						<tbody>
@@ -99,7 +100,7 @@
 								as="item">
 								<tr>
 									<td class="text-nowrap">{item.crdate -> f:format.date(format: 'd.m.Y H:i')}</td>
-									<td>{f:translate(extensionName: 'opinion', key: 'category.{item.category}')}</td>
+									<td>{opinion:label(list: 'category', value: item.category)}</td>
 									<td>
 										<f:render
 											partial="FeedbackModule/Badges"
@@ -154,7 +155,14 @@
 									<td>
 										<f:if condition="{item.screenshot}">
 											<span title="{f:translate(extensionName: 'opinion', key: 'module.list.hasScreenshot')}">
-												{core:icon(identifier: 'mimetypes-media-image', size: 'small')}
+												<span aria-hidden="true">{core:icon(identifier: 'mimetypes-media-image', size: 'small')}</span>
+												<span class="visually-hidden">{f:translate(extensionName: 'opinion', key: 'module.list.hasScreenshot')}</span>
+											</span>
+										</f:if>
+										<f:if condition="{item.video}">
+											<span title="{f:translate(extensionName: 'opinion', key: 'module.list.hasVideo')}">
+												<span aria-hidden="true">{core:icon(identifier: 'mimetypes-media-video', size: 'small')}</span>
+												<span class="visually-hidden">{f:translate(extensionName: 'opinion', key: 'module.list.hasVideo')}</span>
 											</span>
 										</f:if>
 									</td>
@@ -165,7 +173,9 @@
 				</div>
 
 				<f:if condition="{pagination.pages} > 1">
-					<nav class="d-flex align-items-center gap-3">
+					<nav
+						class="d-flex align-items-center gap-3"
+						aria-label="{f:translate(extensionName: 'opinion', key: 'module.list.pagination')}">
 						<f:if condition="{pagination.previous}">
 							<a
 								class="btn btn-default"
@@ -213,7 +223,10 @@
 					<option
 						value="{option}"
 						{f:if(condition: '{option} == {value}', then: 'selected')}>
-						{f:translate(extensionName: 'opinion', key: '{prefix}.{option}')}
+						<f:if condition="{labels}">
+							<f:then>{labels.{option}}</f:then>
+							<f:else>{f:translate(extensionName: 'opinion', key: '{prefix}.{option}')}</f:else>
+						</f:if>
 					</option>
 				</f:for>
 			</select>

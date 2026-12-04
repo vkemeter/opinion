@@ -1,12 +1,14 @@
 <html
 	xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
+	xmlns:opinion="http://typo3.org/ns/Vkemeter/Opinion/ViewHelpers"
+	xmlns:core="http://typo3.org/ns/TYPO3/CMS/Core/ViewHelpers"
 	xmlns:be="http://typo3.org/ns/TYPO3/CMS/Backend/ViewHelpers"
 	data-namespace-typo3-fluid="true">
 	<f:layout name="Module" />
 
 	<f:section name="Content">
 		<h1>
-			{f:translate(extensionName: 'opinion', key: 'category.{record.category}')}
+			{opinion:label(list: 'category', value: record.category)}
 			<f:render
 				partial="FeedbackModule/Badges"
 				section="Severity"
@@ -85,22 +87,50 @@
 			</div>
 
 			<div class="col-12 col-xl-6">
-				<h2>{f:translate(extensionName: 'opinion', key: 'tx_opinion_feedback.screenshot')}</h2>
-				<f:if condition="{screenshot}">
+				<f:if condition="{video}">
 					<f:then>
-						<a
-							href="{f:be.uri(route: 'opinion_screenshot', parameters: {uid: record.uid})}"
-							target="_blank"
-							rel="noopener"
-							title="{f:translate(extensionName: 'opinion', key: 'module.show.openScreenshot')}">
-							<img
-								class="img-fluid img-thumbnail"
-								src="{f:be.uri(route: 'opinion_screenshot', parameters: {uid: record.uid})}"
-								alt="{f:translate(extensionName: 'opinion', key: 'tx_opinion_feedback.screenshot')}" />
-						</a>
+						<h2>{f:translate(extensionName: 'opinion', key: 'tx_opinion_feedback.video')}</h2>
+						<video
+							class="img-fluid img-thumbnail"
+							controls
+							preload="metadata"
+							src="{f:be.uri(route: 'opinion_video', parameters: {uid: record.uid})}"></video>
+						<p class="mt-2">
+							<a
+								href="{f:be.uri(route: 'opinion_video', parameters: {uid: record.uid})}"
+								download="feedback-{record.uid}.{video.extension}">
+								{core:icon(identifier: 'actions-download', size: 'small')}
+								{f:translate(extensionName: 'opinion', key: 'module.show.downloadVideo')}
+							</a>
+						</p>
 					</f:then>
 					<f:else>
-						<p class="text-body-secondary">{f:translate(extensionName: 'opinion', key: 'module.show.noScreenshot')}</p>
+						<h2>{f:translate(extensionName: 'opinion', key: 'tx_opinion_feedback.screenshot')}</h2>
+						<f:if condition="{screenshot}">
+							<f:then>
+								<a
+									href="{f:be.uri(route: 'opinion_screenshot', parameters: {uid: record.uid})}"
+									target="_blank"
+									rel="noopener"
+									title="{f:translate(extensionName: 'opinion', key: 'module.show.openScreenshot')}">
+									<img
+										class="img-fluid img-thumbnail"
+										src="{f:be.uri(route: 'opinion_screenshot', parameters: {uid: record.uid})}"
+										alt="{f:translate(extensionName: 'opinion', key: 'tx_opinion_feedback.screenshot')}" />
+								</a>
+								<f:if condition="{pins}">
+									<h3 class="h4 mt-3">{f:translate(extensionName: 'opinion', key: 'tx_opinion_feedback.pins')}</h3>
+									<ol>
+										<f:for each="{pins}" as="pin">
+											<li value="{pin.number}">{pin.comment -> f:format.nl2br()}</li>
+										</f:for>
+									</ol>
+								</f:if>
+							</f:then>
+							<f:else>
+								<p class="text-body-secondary">{f:translate(extensionName: 'opinion', key: 'module.show.noScreenshot')}</p>
+							</f:else>
+						</f:if>
 					</f:else>
 				</f:if>
 			</div>
@@ -195,7 +225,7 @@
 												<option
 													value="{status}"
 													{f:if(condition: '{status} == {record.status}', then: 'selected')}>
-													{f:translate(extensionName: 'opinion', key: 'status.{status}')}
+													{opinion:label(list: 'status', value: status)}
 												</option>
 											</f:for>
 										</select>

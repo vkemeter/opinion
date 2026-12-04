@@ -10,6 +10,18 @@ rateLimit = 10
 # cat=basic; type=string; label=LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:extconf.disabledDeliveryChannels
 disabledDeliveryChannels =
 
+# cat=basic; type=string; label=LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:extconf.categories
+categories = bug,content,idea,other
+
+# cat=basic; type=string; label=LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:extconf.statuses
+statuses = new,in_progress,closed
+
+# cat=basic; type=string; label=LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:extconf.closedStatuses
+closedStatuses = closed
+
+# cat=basic; type=string; label=LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:extconf.reopenStatus
+reopenStatus = in_progress
+
 # customcategory=email=LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:extconf.category.email
 # customcategory=storage=LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:extconf.category.storage
 
@@ -24,6 +36,14 @@ redeliverMaxAttempts = 5
 
 # cat=storage; type=int+; label=LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:extconf.retentionDays
 retentionDays = 180
+
+# customcategory=video=LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:extconf.category.video
+
+# cat=video; type=boolean; label=LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:extconf.videoEnabled
+videoEnabled = 0
+
+# cat=video; type=int+; label=LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:extconf.videoMaxDuration
+videoMaxDuration = 60
 
 # customcategory=collect=LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:extconf.category.collect
 # customsubcategory=client=LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:extconf.collect.client

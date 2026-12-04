@@ -2,9 +2,7 @@
 
 declare(strict_types=1);
 
-use Vkemeter\Opinion\Domain\Category;
 use Vkemeter\Opinion\Domain\DeliveryStatus;
-use Vkemeter\Opinion\Domain\FeedbackStatus;
 use Vkemeter\Opinion\Domain\Severity;
 use Vkemeter\Opinion\Domain\Source;
 
@@ -34,19 +32,18 @@ return [
     ],
     'types' => [
         1 => [
-            'showitem' => 'status,source,category,severity,be_user,message,
-            --div--;LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:tx_opinion_feedback.tab.details, client_info, system_info, context,
-            --div--;LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:tx_opinion_feedback.tab.delivery, delivery_status, delivery_attempts, delivery_log',
+            'showitem' => 'status,source,category,severity,be_user,message,pins,
+            --div--;LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:tx_opinion_feedback.tab.details, client_info, system_info, context, context_at_end,
+            --div--;LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:tx_opinion_feedback.tab.delivery, delivery_status, delivery_attempts, delivery_log, backend_url',
         ],
     ],
     'columns' => [
         'status' => [
             'label' => 'LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:tx_opinion_feedback.status',
+            // Configured statuses (extension configuration), shown as stored value; new records get the first one
             'config' => [
-                'type' => 'select',
-                'renderType' => 'selectSingle',
-                'items' => $enumItems('status', FeedbackStatus::cases()),
-                'default' => FeedbackStatus::New->value,
+                'type' => 'input',
+                'default' => 'new',
                 'readOnly' => true,
             ],
         ],
@@ -59,12 +56,11 @@ return [
                 'readOnly' => true,
             ],
         ],
+        // Configured categories (extension configuration), shown as stored value
         'category' => [
             'label' => 'LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:tx_opinion_feedback.category',
             'config' => [
-                'type' => 'select',
-                'renderType' => 'selectSingle',
-                'items' => $enumItems('category', Category::cases()),
+                'type' => 'input',
                 'readOnly' => true,
             ],
         ],
@@ -105,6 +101,20 @@ return [
                 'readOnly' => true,
             ],
         ],
+        'video' => [
+            'label' => 'LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:tx_opinion_feedback.video',
+            'config' => [
+                'type' => 'file',
+                'maxitems' => 1,
+                'allowed' => 'mp4,webm',
+                'readOnly' => true,
+            ],
+        ],
+        // Comments of the numbered pins on the screenshot: list of {number, comment}
+        'pins' => [
+            'label' => 'LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:tx_opinion_feedback.pins',
+            'config' => $readOnlyJson,
+        ],
         'client_info' => [
             'label' => 'LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:tx_opinion_feedback.client_info',
             'config' => $readOnlyJson,
@@ -116,6 +126,19 @@ return [
         'context' => [
             'label' => 'LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:tx_opinion_feedback.context',
             'config' => $readOnlyJson,
+        ],
+        'context_at_end' => [
+            'label' => 'LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:tx_opinion_feedback.context_at_end',
+            'config' => $readOnlyJson,
+        ],
+        // Base URL of the backend the feedback was sent from, for links built on the command line
+        'backend_url' => [
+            'label' => 'LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:tx_opinion_feedback.backend_url',
+            'config' => [
+                'type' => 'input',
+                'size' => 50,
+                'readOnly' => true,
+            ],
         ],
         // The page of the collected context, for the lists per page; 0 = no page collected
         'page_uid' => [

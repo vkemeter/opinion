@@ -6,8 +6,6 @@ namespace Vkemeter\Opinion\Tests\Functional\Repository;
 
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
-use Vkemeter\Opinion\Domain\Category;
-use Vkemeter\Opinion\Domain\FeedbackStatus;
 use Vkemeter\Opinion\Domain\Severity;
 use Vkemeter\Opinion\Domain\Source;
 use Vkemeter\Opinion\Domain\Submission;
@@ -30,6 +28,9 @@ final class ConversationRepositoryTest extends FunctionalTestCase
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/be_users.csv');
     }
 
+    /**
+     * Scenario: Reading a conversation
+     */
     #[Test]
     public function messagesAreReturnedOldestFirstWithAuthor(): void
     {
@@ -48,6 +49,10 @@ final class ConversationRepositoryTest extends FunctionalTestCase
         self::assertSame(2, $repository->countByFeedback($feedback));
     }
 
+    /**
+     * Scenario: Two administrators
+     * Scenario: Own messages
+     */
     #[Test]
     public function readStateIsKeptPerUserAndOwnMessagesAreNeverUnread(): void
     {
@@ -69,6 +74,9 @@ final class ConversationRepositoryTest extends FunctionalTestCase
         self::assertSame([$feedback], $repository->findUnreadFeedbackUids(self::ADMIN, null), 'newer message unread again');
     }
 
+    /**
+     * Scenario: Answer for the sender
+     */
     #[Test]
     public function unreadFeedbackOfEditorsIsLimitedToTheirOwn(): void
     {
@@ -81,21 +89,27 @@ final class ConversationRepositoryTest extends FunctionalTestCase
         self::assertSame([$own], $repository->findUnreadFeedbackUids(self::SENDER, self::SENDER));
     }
 
+    /**
+     * Scenario: Admin writes to closed feedback
+     */
     #[Test]
     public function addSetsTheStatusOnlyWhenGiven(): void
     {
         $feedback = $this->addFeedback();
         $feedbackRepository = $this->get(FeedbackRepository::class);
-        $feedbackRepository->updateStatus($feedback, FeedbackStatus::Closed);
+        $feedbackRepository->updateStatus($feedback, 'closed');
         $repository = $this->get(ConversationRepository::class);
 
         $repository->add($feedback, self::ADMIN, 'Done', new \DateTimeImmutable());
         self::assertSame('closed', $this->statusOf($feedback));
 
-        $repository->add($feedback, self::SENDER, 'Not fixed', new \DateTimeImmutable(), FeedbackStatus::InProgress);
+        $repository->add($feedback, self::SENDER, 'Not fixed', new \DateTimeImmutable(), 'in_progress');
         self::assertSame('in_progress', $this->statusOf($feedback));
     }
 
+    /**
+     * Scenario: Cleanup of an old feedback
+     */
     #[Test]
     public function removeByFeedbackDeletesMessagesAndReadState(): void
     {
@@ -123,7 +137,7 @@ final class ConversationRepositoryTest extends FunctionalTestCase
     private function addFeedback(int $senderUid = self::SENDER): int
     {
         return $this->get(FeedbackRepository::class)->add(
-            new Submission('Teaser is cropped', Category::Bug, Severity::Low, Source::Backend, $senderUid, new \DateTimeImmutable()),
+            new Submission('Teaser is cropped', 'bug', Severity::Low, Source::Backend, $senderUid, new \DateTimeImmutable()),
             null,
         );
     }

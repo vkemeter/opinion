@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="stroke: var(--ink)">
+  <style>:root { --blue: #008eff; --blue-light: #e6f3ff; --grey: #cfd8e3; --ink: #333; --white: #fff; }</style>
+  <circle cx="48" cy="48" r="46" stroke="none" style="fill: var(--blue-light)"/>
+  <rect x="18" y="24" width="40" height="20" rx="10" style="fill: var(--blue)"/>
+  <circle cx="48" cy="34" r="7" style="fill: var(--white)"/>
+  <path d="M64 34h14"/>
+  <rect x="18" y="54" width="40" height="20" rx="10" style="fill: var(--white)"/>
+  <circle cx="28" cy="64" r="7" style="fill: var(--grey)"/>
+  <path d="M64 64h10"/>
+</svg>

@@ -14,7 +14,7 @@ export default [
     languageOptions: { sourceType: 'script' },
   },
   {
-    files: ['Tests/Browser/**/*.mjs'],
+    files: ['Tests/Browser/**/*.mjs', 'Build/Pages/**/*.mjs'],
     languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { ...globals.node, ...globals.browser } },
   },
 ];

@@ -9,8 +9,8 @@ use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Resource\File;
+use Vkemeter\Opinion\Configuration\ConfigurationProviderInterface;
 use Vkemeter\Opinion\Domain\DeliveryStatus;
-use Vkemeter\Opinion\Domain\FeedbackStatus;
 use Vkemeter\Opinion\Domain\Source;
 use Vkemeter\Opinion\Domain\Submission;
 
@@ -24,30 +24,34 @@ final readonly class FeedbackRepository
 
     public function __construct(
         private ConnectionPool $connectionPool,
+        private ConfigurationProviderInterface $configurationProvider,
     ) {}
 
-    public function add(Submission $submission, ?File $screenshot): int
+    public function add(Submission $submission, ?File $screenshot, ?File $video = null): int
     {
         $connection = $this->connectionPool->getConnectionForTable(self::TABLE);
         $timestamp = $submission->createdAt->getTimestamp();
 
-        return $connection->transactional(function (Connection $connection) use ($submission, $screenshot, $timestamp): int {
+        return $connection->transactional(function (Connection $connection) use ($submission, $screenshot, $video, $timestamp): int {
             $connection->insert(self::TABLE, [
                 'pid' => 0,
                 'crdate' => $timestamp,
                 'tstamp' => $timestamp,
-                // TYPO3 13 creates no column default from the TCA default of string select fields
-                'status' => FeedbackStatus::New->value,
                 'source' => $submission->source->value,
-                'category' => $submission->category->value,
+                'category' => $submission->category,
                 'severity' => $submission->severity->value,
                 'be_user' => $submission->backendUserUid,
                 'message' => $submission->message,
                 'screenshot' => $screenshot instanceof File ? 1 : 0,
+                'video' => $video instanceof File ? 1 : 0,
                 'client_info' => $submission->clientInfo,
                 'system_info' => $submission->systemInfo,
                 'context' => $submission->context,
+                'context_at_end' => $submission->contextAtEnd,
+                'pins' => $submission->pins,
+                'backend_url' => $submission->backendUrl,
                 'page_uid' => self::pageUidOf($submission->context),
+                'status' => $this->configurationProvider->getConfiguration()->initialStatus(),
                 'delivery_status' => DeliveryStatus::Pending->value,
                 'delivery_log' => '',
                 'delivery_attempts' => 0,
@@ -55,18 +59,20 @@ final readonly class FeedbackRepository
                 'client_info' => Types::JSON,
                 'system_info' => Types::JSON,
                 'context' => Types::JSON,
+                'context_at_end' => Types::JSON,
+                'pins' => Types::JSON,
             ]);
             $uid = (int)$connection->lastInsertId();
 
-            if ($screenshot instanceof File) {
+            foreach (array_filter(['screenshot' => $screenshot, 'video' => $video]) as $field => $file) {
                 $this->connectionPool->getConnectionForTable('sys_file_reference')->insert('sys_file_reference', [
                     'pid' => 0,
                     'crdate' => $timestamp,
                     'tstamp' => $timestamp,
-                    'uid_local' => $screenshot->getUid(),
+                    'uid_local' => $file->getUid(),
                     'uid_foreign' => $uid,
                     'tablenames' => self::TABLE,
-                    'fieldname' => 'screenshot',
+                    'fieldname' => $field,
                     'sorting_foreign' => 1,
                 ]);
             }
@@ -104,7 +110,7 @@ final readonly class FeedbackRepository
     }
 
     /**
-     * Open feedback (new or in progress) of a page, newest first.
+     * Open feedback (status not closed) of a page, newest first.
      *
      * @param Source|null $source only feedback of this source, null = both
      * @return list<array{uid: int, crdate: int, source: string, message: string, status: string}>
@@ -148,11 +154,8 @@ final readonly class FeedbackRepository
             ->where(
                 // A page uid of 0 means "no page" and never matches
                 $queryBuilder->expr()->eq('page_uid', $queryBuilder->createNamedParameter($pageUid > 0 ? $pageUid : -1, Connection::PARAM_INT)),
-                $queryBuilder->expr()->in('status', $queryBuilder->createNamedParameter(
-                    [FeedbackStatus::New->value, FeedbackStatus::InProgress->value],
-                    Connection::PARAM_STR_ARRAY,
-                )),
             );
+        $this->restrictToOpen($queryBuilder, 'status');
         if ($source !== null) {
             $queryBuilder->andWhere($queryBuilder->expr()->eq('source', $queryBuilder->createNamedParameter($source->value)));
         }
@@ -160,11 +163,11 @@ final readonly class FeedbackRepository
         return $queryBuilder;
     }
 
-    public function updateStatus(int $uid, FeedbackStatus $status): void
+    public function updateStatus(int $uid, string $status): void
     {
         $this->connectionPool->getConnectionForTable(self::TABLE)->update(
             self::TABLE,
-            ['status' => $status->value, 'tstamp' => time()],
+            ['status' => $status, 'tstamp' => time()],
             ['uid' => $uid],
         );
     }
@@ -189,7 +192,8 @@ final readonly class FeedbackRepository
                 )),
                 $queryBuilder->expr()->lt('crdate', $queryBuilder->createNamedParameter($createdBefore, Connection::PARAM_INT)),
             )
-            ->orderBy('uid');
+            ->orderBy('crdate')
+            ->addOrderBy('uid');
         if ($maxAttempts > 0) {
             $queryBuilder->andWhere($queryBuilder->expr()->lt('delivery_attempts', $queryBuilder->createNamedParameter($maxAttempts, Connection::PARAM_INT)));
         }
@@ -211,26 +215,31 @@ final readonly class FeedbackRepository
     }
 
     /**
+     * Feedback to delete by opinion:cleanup, oldest first.
+     *
+     * @param int|null $createdBefore only feedback created before this timestamp, null = any age
+     * @param list<string> $statuses only feedback with one of these processing statuses, [] = all
      * @return list<int>
      */
-    public function findUidsCreatedBefore(int $timestamp): array
+    public function findUidsForCleanup(?int $createdBefore, array $statuses = []): array
     {
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
         $queryBuilder->getRestrictions()->removeAll();
+        $queryBuilder->select('uid')->from(self::TABLE)->orderBy('uid');
+        if ($createdBefore !== null) {
+            $queryBuilder->andWhere($queryBuilder->expr()->lt('crdate', $queryBuilder->createNamedParameter($createdBefore, Connection::PARAM_INT)));
+        }
+        if ($statuses !== []) {
+            $queryBuilder->andWhere($queryBuilder->expr()->in('status', $queryBuilder->createNamedParameter($statuses, Connection::PARAM_STR_ARRAY)));
+        }
 
-        return array_map(intval(...), $queryBuilder
-            ->select('uid')
-            ->from(self::TABLE)
-            ->where($queryBuilder->expr()->lt('crdate', $queryBuilder->createNamedParameter($timestamp, Connection::PARAM_INT)))
-            ->orderBy('uid')
-            ->executeQuery()
-            ->fetchFirstColumn());
+        return array_map(intval(...), $queryBuilder->executeQuery()->fetchFirstColumn());
     }
 
     /**
      * @return list<int>
      */
-    public function findScreenshotFileUids(int $feedbackUid): array
+    public function findCaptureFileUids(int $feedbackUid): array
     {
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable('sys_file_reference');
         $queryBuilder->getRestrictions()->removeAll();
@@ -240,7 +249,7 @@ final readonly class FeedbackRepository
             ->from('sys_file_reference')
             ->where(
                 $queryBuilder->expr()->eq('tablenames', $queryBuilder->createNamedParameter(self::TABLE)),
-                $queryBuilder->expr()->eq('fieldname', $queryBuilder->createNamedParameter('screenshot')),
+                $queryBuilder->expr()->in('fieldname', $queryBuilder->createNamedParameter(['screenshot', 'video'], Connection::PARAM_STR_ARRAY)),
                 $queryBuilder->expr()->eq('uid_foreign', $queryBuilder->createNamedParameter($feedbackUid, Connection::PARAM_INT)),
             )
             ->executeQuery()
@@ -264,9 +273,9 @@ final readonly class FeedbackRepository
             return $queryBuilder;
         }
 
-        foreach (['status' => $filter->status, 'category' => $filter->category, 'severity' => $filter->severity, 'source' => $filter->source, 'delivery_status' => $filter->deliveryStatus] as $field => $value) {
+        foreach (['status' => $filter->status, 'category' => $filter->category, 'severity' => $filter->severity?->value, 'source' => $filter->source?->value, 'delivery_status' => $filter->deliveryStatus?->value] as $field => $value) {
             if ($value !== null) {
-                $queryBuilder->andWhere($queryBuilder->expr()->eq('feedback.' . $field, $queryBuilder->createNamedParameter($value->value)));
+                $queryBuilder->andWhere($queryBuilder->expr()->eq('feedback.' . $field, $queryBuilder->createNamedParameter($value)));
             }
         }
         if ($filter->search !== null) {
@@ -299,6 +308,19 @@ final readonly class FeedbackRepository
     }
 
     /**
+     * Open feedback (status not closed).
+     *
+     * @param int|null $senderUid only feedback of this backend user, null = all
+     */
+    public function countOpen(?int $senderUid = null): int
+    {
+        $queryBuilder = $this->createListQuery($senderUid, null);
+        $this->restrictToOpen($queryBuilder, 'feedback.status');
+
+        return (int)$queryBuilder->count('feedback.uid')->executeQuery()->fetchOne();
+    }
+
+    /**
      * @param int|null $senderUid only feedback of this backend user, null = all
      */
     public function countAll(?int $senderUid = null, ?FeedbackFilter $filter = null): int
@@ -325,5 +347,16 @@ final readonly class FeedbackRepository
             ->setFirstResult($offset)
             ->executeQuery()
             ->fetchAllAssociative();
+    }
+
+    /**
+     * Statuses that are not configured as closed are open, also ones that are no longer configured.
+     */
+    private function restrictToOpen(QueryBuilder $queryBuilder, string $field): void
+    {
+        $closedStatuses = $this->configurationProvider->getConfiguration()->closedStatuses;
+        if ($closedStatuses !== []) {
+            $queryBuilder->andWhere($queryBuilder->expr()->notIn($field, $queryBuilder->createNamedParameter($closedStatuses, Connection::PARAM_STR_ARRAY)));
+        }
     }
 }

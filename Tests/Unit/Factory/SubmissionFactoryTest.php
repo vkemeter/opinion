@@ -9,7 +9,9 @@ use Psr\Clock\ClockInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 use TYPO3\CMS\Core\Http\ServerRequest;
+use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Information\Typo3Version;
+use TYPO3\CMS\Core\Routing\BackendEntryPointResolver;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 use Vkemeter\Opinion\Collection\CollectableField;
 use Vkemeter\Opinion\Collection\CollectionFilter;
@@ -18,9 +20,9 @@ use Vkemeter\Opinion\Collector\SchemaSanitizer;
 use Vkemeter\Opinion\Collector\SystemInfoCollector;
 use Vkemeter\Opinion\Collector\UrlParameterFilter;
 use Vkemeter\Opinion\Configuration\ConfigurationProviderInterface;
+use Vkemeter\Opinion\Configuration\ConfiguredValueList;
 use Vkemeter\Opinion\Configuration\OpinionConfiguration;
 use Vkemeter\Opinion\Context\ContextProviderInterface;
-use Vkemeter\Opinion\Domain\Category;
 use Vkemeter\Opinion\Domain\Severity;
 use Vkemeter\Opinion\Domain\Source;
 use Vkemeter\Opinion\Factory\InvalidSubmissionException;
@@ -29,6 +31,9 @@ use Vkemeter\Opinion\Validation\SubmissionValidator;
 
 final class SubmissionFactoryTest extends UnitTestCase
 {
+    /**
+     * Scenario: Unknown key
+     */
     #[Test]
     public function createFromRequestBuildsSubmission(): void
     {
@@ -44,7 +49,7 @@ final class SubmissionFactoryTest extends UnitTestCase
         $submission = $this->createSubject([])->createFromRequest($request, $this->createBackendUser());
 
         self::assertSame('The teaser image is cropped.', $submission->message);
-        self::assertSame(Category::Content, $submission->category);
+        self::assertSame('content', $submission->category);
         self::assertSame(Severity::Low, $submission->severity);
         self::assertSame(Source::Frontend, $submission->source);
         self::assertSame(7, $submission->backendUserUid);
@@ -53,6 +58,21 @@ final class SubmissionFactoryTest extends UnitTestCase
         self::assertNull($submission->screenshot);
     }
 
+    /**
+     * Requirement: Valid category values (digits allowed)
+     */
+    #[Test]
+    public function numericCategoryValuesAreAccepted(): void
+    {
+        $submission = $this->createSubject([], categories: '1=First,2')->createFromRequest($this->createRequest([...$this->validFields(), 'category' => '2']), $this->createBackendUser());
+
+        self::assertSame('2', $submission->category);
+    }
+
+    /**
+     * Scenario: Forged sender
+     * Scenario: IP address
+     */
     #[Test]
     public function systemInfoIsCollectedOnTheServerNotTakenFromTheBody(): void
     {
@@ -71,6 +91,9 @@ final class SubmissionFactoryTest extends UnitTestCase
         self::assertSame('2026-10-09T12:00:00+00:00', $submission->systemInfo['submittedAt']);
     }
 
+    /**
+     * Requirement: Frontend context validation (anything else is dropped)
+     */
     #[Test]
     public function contextWithoutProviderIsDropped(): void
     {
@@ -79,6 +102,9 @@ final class SubmissionFactoryTest extends UnitTestCase
         self::assertSame([], $this->createSubject([])->createFromRequest($request, $this->createBackendUser())->context);
     }
 
+    /**
+     * Requirement: Frontend context validation
+     */
     #[Test]
     public function contextIsResolvedByMatchingProvider(): void
     {
@@ -97,6 +123,36 @@ final class SubmissionFactoryTest extends UnitTestCase
         self::assertSame(['pageUid' => 12, 'verified' => true], $submission->context);
     }
 
+    /**
+     * Requirement: Context at the end of the recording (ignored for other sources)
+     */
+    #[Test]
+    public function contextAtEndIsResolvedOnlyForTheBackend(): void
+    {
+        $backendProvider = self::createStub(ContextProviderInterface::class);
+        $backendProvider->method('supports')->willReturnCallback(static fn(Source $source): bool => $source === Source::Backend);
+        $backendProvider->method('resolve')->willReturnCallback(
+            static fn(array $context): array => ['module' => $context['module'], 'url' => '/typo3/module/web/list?token=abc&id=12'],
+        );
+        $fields = [
+            ...$this->validFields(),
+            'context' => '{"module":"web_layout"}',
+            'contextAtEnd' => '{"module":"web_list"}',
+        ];
+
+        $backend = $this->createSubject([$backendProvider], [CollectableField::ContextPage])
+            ->createFromRequest($this->createRequest([...$fields, 'source' => 'backend']), $this->createBackendUser());
+        self::assertSame('web_layout', $backend->context['module']);
+        self::assertSame(['module' => 'web_list', 'url' => '/typo3/module/web/list?id=12'], $backend->contextAtEnd, 'filtered like the context');
+
+        $frontend = $this->createSubject([$backendProvider])->createFromRequest($this->createRequest($fields), $this->createBackendUser());
+        self::assertSame([], $frontend->contextAtEnd);
+        self::assertSame('https://example.com/typo3', $frontend->backendUrl);
+    }
+
+    /**
+     * Scenario: Message too short
+     */
     #[Test]
     public function invalidRequestThrowsWithFieldErrors(): void
     {
@@ -111,6 +167,10 @@ final class SubmissionFactoryTest extends UnitTestCase
         }
     }
 
+    /**
+     * Scenario: Forged disabled detail
+     * Scenario: Disabled IP address
+     */
     #[Test]
     public function switchedOffDetailsAreDroppedEvenIfTheBrowserSendsThem(): void
     {
@@ -128,6 +188,10 @@ final class SubmissionFactoryTest extends UnitTestCase
         self::assertSame(['siteIdentifier' => 'default'], $submission->context);
     }
 
+    /**
+     * Scenario: Preview parameter
+     * Scenario: Request token
+     */
     #[Test]
     public function createFromRequestRemovesDeniedParametersFromBothUrls(): void
     {
@@ -149,12 +213,15 @@ final class SubmissionFactoryTest extends UnitTestCase
      * @param list<ContextProviderInterface> $contextProviders
      * @param list<CollectableField> $disabledFields
      */
-    private function createSubject(array $contextProviders, array $disabledFields = []): SubmissionFactory
+    private function createSubject(array $contextProviders, array $disabledFields = [], string $categories = ''): SubmissionFactory
     {
         $clock = self::createStub(ClockInterface::class);
         $clock->method('now')->willReturn(new \DateTimeImmutable('2026-10-09T12:00:00+00:00'));
         $configurationProvider = self::createStub(ConfigurationProviderInterface::class);
-        $configurationProvider->method('getConfiguration')->willReturn(new OpinionConfiguration(true, ['team@example.com'], '[Opinion]', 180, $disabledFields, ['ADMCMD_*']));
+        $configurationProvider->method('getConfiguration')->willReturn(new OpinionConfiguration(true, ['team@example.com'], '[Opinion]', 180, $disabledFields, ['ADMCMD_*'], categories: ConfiguredValueList::parse($categories, OpinionConfiguration::DEFAULT_CATEGORIES)));
+
+        $backendEntryPointResolver = self::createStub(BackendEntryPointResolver::class);
+        $backendEntryPointResolver->method('getUriFromRequest')->willReturn(new Uri('https://example.com/typo3/'));
 
         return new SubmissionFactory(
             new SubmissionValidator(),
@@ -164,6 +231,7 @@ final class SubmissionFactoryTest extends UnitTestCase
             $configurationProvider,
             new CollectionFilter(),
             new UrlParameterFilter(),
+            $backendEntryPointResolver,
             $contextProviders,
         );
     }

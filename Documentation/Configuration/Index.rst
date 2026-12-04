@@ -32,6 +32,88 @@ Extension configuration
     delivery status "not delivered"; it is not delivered again later, also not
     after a channel is switched on again.
 
+..  confval:: categories
+    :name: extconf-categories
+    :type: string
+    :default: `bug,content,idea,other`
+
+    Categories offered in the feedback dialog, in this order; the first one is
+    preselected. Comma-separated entries `value` or `value=Label`, for example
+    `bug,content,question=Question,design`.
+
+    *   A value consists of 1 to 30 characters `a-z`, `0-9`, `_` and `-` and
+        starts with a letter or digit. Invalid entries and repeated values are
+        ignored, the first occurrence wins. Without a valid entry the default
+        list applies.
+    *   The label shown in the dialog, the module, the dashboard and the email
+        is the translation `category.<value>` of `locallang.xlf` if it exists,
+        otherwise the configured label, otherwise the value. The four default
+        values are translated into English and German; a configured label for
+        them is only a fallback.
+    *   Feedback keeps its category when the value is removed later. It is
+        still listed and delivered again, but the filter of the module only
+        offers the configured categories.
+    *   The email subject contains the label too, in the language of the email
+        body, for example `[Opinion] [Question/normal] …`.
+
+    To translate an own category, add the translation to a language file and
+    register it as override of `EXT:opinion/Resources/Private/Language/locallang.xlf`, for example in
+    :file:`ext_localconf.php` of a site package:
+
+    ..  code-block:: php
+        :caption: EXT:my_sitepackage/ext_localconf.php
+
+        $GLOBALS['TYPO3_CONF_VARS']['SYS']['locallangXMLOverride']['EXT:opinion/Resources/Private/Language/locallang.xlf'][]
+            = 'EXT:my_sitepackage/Resources/Private/Language/Overrides/opinion.xlf';
+        $GLOBALS['TYPO3_CONF_VARS']['SYS']['locallangXMLOverride']['de']['EXT:opinion/Resources/Private/Language/locallang.xlf'][]
+            = 'EXT:my_sitepackage/Resources/Private/Language/Overrides/de.opinion.xlf';
+
+    ..  code-block:: xml
+        :caption: EXT:my_sitepackage/Resources/Private/Language/Overrides/de.opinion.xlf
+
+        <trans-unit id="category.question">
+            <source>Question</source>
+            <target>Frage</target>
+        </trans-unit>
+
+..  confval:: statuses
+    :name: extconf-statuses
+    :type: string
+    :default: `new,in_progress,closed`
+
+    Processing statuses of feedback, in this order, with the same syntax and
+    rules as :confval:`extconf-categories`, for example
+    `new,in_progress,waiting=Waiting for reply,closed,rejected=Rejected`.
+
+    *   The **first** status is the status of new feedback. Putting another
+        value first changes the status of every feedback sent from then on.
+    *   Labels follow the translation `status.<value>` of `locallang.xlf`, then
+        the configured label, then the value. Own statuses are translated with
+        a `SYS/locallangXMLOverride` file as shown for the categories.
+    *   Administrators can set every configured status. Feedback keeps a status
+        that is removed later; it is still shown, counts as open and can no
+        longer be chosen or filtered.
+
+..  confval:: closedStatuses
+    :name: extconf-closedstatuses
+    :type: string
+    :default: `closed`
+
+    Comma-separated statuses that count as done. Every other status is open:
+    open feedback is listed in the page module and the admin panel and counted
+    by the dashboard widget "Open feedback". The first status of
+    :confval:`extconf-statuses` and values that are not configured are
+    ignored. Empty means no status is closed, so every feedback stays open.
+
+..  confval:: reopenStatus
+    :name: extconf-reopenstatus
+    :type: string
+    :default: `in_progress`
+
+    Status a closed feedback gets when its sender writes a message in the
+    conversation. If the value is not a configured, open status, the first
+    status of :confval:`extconf-statuses` is used.
+
 ..  confval:: recipients
     :name: extconf-recipients
     :type: string
@@ -48,7 +130,8 @@ Extension configuration
 
     Prefix of the email subject. The subject continues with category,
     severity and the beginning of the message, for example
-    `[Opinion] [bug/high] The teaser image is cropped`.
+    `[Opinion] [Bug/high] The teaser image is cropped`; the category is shown with
+    its label.
 
 ..  confval:: redeliverMaxAttempts
     :name: extconf-redelivermaxattempts
@@ -76,7 +159,7 @@ Extension configuration
     :default: 180
 
     Age in days after which :ref:`opinion:cleanup <administration-cleanup>`
-    deletes feedback records and their screenshots.
+    deletes feedback records and their screenshots and videos.
 
 ..  confval:: enabled
     :name: extconf-enabled
@@ -95,6 +178,56 @@ Extension configuration
     the conversation, the message field, the conversation column of the list
     and the badge on the module menu, and rejects new messages. Stored
     messages are kept and deleted by `opinion:cleanup` as before.
+
+..  _configuration-video:
+
+Video
+=====
+
+The tab :guilabel:`Video` of the extension configuration switches the video
+of the browser tab on. It is off by default: everything visible in the tab and
+everything typed during the recording is in the video and cannot be blacked
+out.
+
+..  confval:: videoEnabled
+    :name: extconf-videoenabled
+    :type: boolean
+    :default: 0
+
+    `1`: the dialog offers :guilabel:`Screenshot` · :guilabel:`Video` in the
+    admin panel and the backend toolbar (see :ref:`usage-video`), and the
+    endpoint accepts videos. `0`: screenshots only; a video is rejected with
+    `422`.
+
+..  confval:: videoMaxDuration
+    :name: extconf-videomaxduration
+    :type: int
+    :default: 60
+
+    Maximum length of a video in seconds; values outside 10–300 are set to
+    the nearest limit. The server accepts videos of at most this length ×
+    160 KB, by default 9.4 MB.
+
+..  _configuration-video-upload-limits:
+
+PHP upload limits
+-----------------
+
+A video is sent in one request, so `upload_max_filesize` and `post_max_size`
+of PHP must allow it, for example for the default of 60 seconds:
+
+..  code-block:: ini
+    :caption: php.ini
+
+    upload_max_filesize = 10M
+    post_max_size = 12M
+
+The dialog takes the smallest of the server limit, `upload_max_filesize` and
+`post_max_size` (minus 256 KB for the other fields) and stops the recording
+in time: with `upload_max_filesize = 2M` a recording stops after 12 seconds.
+When the limits allow less than 10 seconds, the dialog does not offer video.
+The web server may have an own limit for the request size, for example
+`client_max_body_size` of nginx.
 
 ..  _configuration-email:
 
@@ -243,8 +376,13 @@ URLs
     login or session parameters do not end up in the email. Comma-separated
     and case-insensitive; a trailing `*` matches a prefix, `ADMCMD_*` covers
     all preview parameters. For an array parameter like
-    `tx_felogin_login[hash]` the base name `tx_felogin_login` is matched. All
-    other parameters and the fragment are kept as sent.
+    `tx_felogin_login[hash]` the base name `tx_felogin_login` is matched.
+
+    The same parameters are removed from the fragment, so tokens like
+    `#access_token=…` or `#/reset?token=…` are not stored either: from the part
+    after the first `?` of the fragment, or from the whole fragment without
+    `?`, read as parameters separated by `&`. All other parameters, anchors
+    like `#comments` and routes like `#/reset` are kept as sent.
 
     The request token of backend URLs (`token`) is always removed. An empty
     value removes nothing else.

@@ -2,12 +2,118 @@
 
 ## Unreleased (branch typo3-v13)
 
-TYPO3 v13.4 LTS support on its own branch, with the features of 2.0.0. The
-main branch stays on TYPO3 v14.
+TYPO3 v13.4 LTS support on its own branch, with the features of 2.3.1
+(listed below). The main branch stays on TYPO3 v14. No releases: install
+`vkemeter/opinion:dev-typo3-v13`.
 
 - Requires TYPO3 v13.4 and the system extension `setup` (link to the user
   settings).
-- No upgrade wizard: installations on TYPO3 v13 start with this version.
+- Update from an earlier state of this branch: run
+  `vendor/bin/typo3 extension:setup` for the new columns `video`,
+  `context_at_end`, `backend_url` and `pins`.
+- No upgrade wizard: installations on TYPO3 v13 start with this branch. The
+  notes on the wizard in the sections below do not apply.
+- Own translations of categories and statuses are registered with
+  `SYS/locallangXMLOverride` for
+  `EXT:opinion/Resources/Private/Language/locallang.xlf` instead of
+  `LANG/resourceOverrides`.
+
+## 2.3.1 – 2026-11-28
+
+- The browser test of the pin size no longer depends on the size of the tab
+  capture, so it passes on Linux CI too. No change to the extension itself;
+  this release replaces 2.3.0, whose tag was moved after publication.
+
+## 2.3.0 – 2026-11-27
+
+- Numbered pins with a comment each in the screenshot editor. They replace
+  the text tool: a click sets a badge (1, 2, 3, …, at most 20) and opens a
+  comment box (several lines, "Cancel" and "Add"); the comment is sent as text
+  next to the screenshot. The dialog lists the comments below
+  the preview; the detail view and the email show them as numbered list. Pins
+  outside the crop frame are cut off with their comment. New read-only field
+  `pins`; run `extension:setup` (or the database analyzer) after the update
+- The capture buttons of the dialog are placed above the preview, so they are
+  not missed on small screens; "Mark up" and "Remove" have the style of
+  "Retake" and an icon
+- `opinion:redeliver` delivers the oldest feedback first by its creation time,
+  also for imported or backdated records (it ordered by uid before)
+- The upgrade wizard "Opinion: page of existing feedback" is done after it ran,
+  also when a stored context holds an invalid page such as `"twelve"`; such
+  feedback keeps no page
+
+## 2.2.0 – 2026-11-25
+
+- Video of the browser tab as an alternative to the screenshot, off by default
+  (`videoEnabled` in the new tab "Video"). A switch in the dialog chooses
+  between screenshot and video; the dialog warns that everything visible and typed is in the video, closes
+  while recording and opens again with the input kept. A bar shows the
+  remaining time, clicks are marked, the recording stops at `videoMaxDuration`
+  (default 60 s, 10–300), before the upload limit, on "Stop" and when the
+  sharing ends. In the backend it continues across saving records and
+  switching modules and stores the context at the end. MP4 or WebM, at most
+  `videoMaxDuration` × 160 KB, stored and protected like screenshots and
+  deleted by `opinion:cleanup`. The email links the detail view instead of
+  attaching the video; the module plays it (with seeking) and marks it in the
+  list. Run `vendor/bin/typo3 extension:setup` for the new columns `video`,
+  `context_at_end` and `backend_url`
+- Delivery channels get the stored video, the feedback uid and the backend URL
+  through `Submission` (`videoFile`, `feedbackUid`, `backendUrl`);
+  `DeliveryChannelInterface` is unchanged
+- `opinion:cleanup` reports deleted "file(s)" instead of "screenshot(s)", as it
+  counts videos as well
+- The feedback dialog has a new look after Bootstrap 6 (own stylesheet, no
+  Bootstrap needed): header with a close button, a body that scrolls on low
+  windows while Send stays visible, rounded controls with a focus ring, red
+  invalid fields, solid buttons and a short opening animation (none with reduced
+  motion). It is dark when the system prefers it and, in the backend, when the
+  TYPO3 colour scheme is dark. The annotation editor uses the same look
+- Accessibility of the dialog and the module: the page behind the dialog no
+  longer scrolls along, focus rings, the selected tool and colour and the
+  select arrow stay visible in Windows high contrast, Enter and Escape in the
+  annotation text field no longer interrupt Japanese, Chinese or Korean input,
+  the dialog titles are level-1 headings, the screenshot and video icons in the
+  list are announced by screen readers and the pagination has a name
+- Fix: taking a screenshot no longer waits forever on a page that does not
+  change while the tab is shared
+
+## 2.1.0 – 2026-11-24
+
+- Processing statuses are configurable: `statuses` (default
+  `new,in_progress,closed`, same syntax as `categories`, the first one is the
+  status of new feedback), `closedStatuses` (default `closed`, every other
+  status counts as open in the page module, the admin panel and the
+  dashboard) and `reopenStatus` (default `in_progress`, the status after a
+  reply of the sender to closed feedback). Badges follow the role: first
+  status *info*, closed *success*, others *warning*. `opinion:cleanup --status`
+  accepts the configured statuses. No database change: the column keeps its
+  default `new`
+- Categories are configurable: the new setting `categories` (default
+  `bug,content,idea,other`) lists the categories of the dialog as `value` or
+  `value=Label`, in their order. A translation `category.<value>` (also from a
+  `LANG/resourceOverrides` file) wins over the label. Feedback keeps its
+  category when it is removed from the list later; it is still shown and
+  delivered again, only the filter of the module offers the configured
+  categories
+- The email subject shows the label of the category instead of its value,
+  e.g. `[Opinion] [Bug/high] …` instead of `[Opinion] [bug/high] …` (in German
+  `[Fehler/high]`). Adjust mail filters that match the old subject
+- `opinion:cleanup --days=0` deletes feedback regardless of age, and the new
+  option `--status` (e.g. `--status=closed` or `--status=new,closed`) deletes
+  only feedback with these processing statuses, combined with the age
+  (`--days`, default `retentionDays`)
+
+## 2.0.1 – 2026-11-24
+
+- Security: the reported URL is linked in the detail view and the email only
+  when its host belongs to a configured site (site or language base), in the
+  detail view also when it is the host of the backend; other URLs and URLs
+  with a backslash are shown as text
+- Security: `deniedUrlParameters` also removes parameters from the fragment
+  (`#access_token=…`, `#/reset?token=…`); anchors and routes are kept.
+  Feedback stored before is not changed
+- Fix: the dashboard widgets "Open feedback" and "New messages" no longer
+  show the button to the module "Feedback" to users who may not open it
 
 ## 2.0.0 – 2026-11-23
 

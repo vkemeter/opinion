@@ -13,6 +13,9 @@ use Vkemeter\Opinion\Configuration\ExtensionConfigurationProvider;
 
 final class ExtensionConfigurationProviderTest extends UnitTestCase
 {
+    /**
+     * Requirement: Email channel (recipients, subjectPrefix)
+     */
     #[Test]
     public function getConfigurationParsesSettings(): void
     {
@@ -29,6 +32,10 @@ final class ExtensionConfigurationProviderTest extends UnitTestCase
         self::assertSame(30, $configuration->retentionDays);
     }
 
+    /**
+     * Scenario: Attempt limit
+     * Requirement: Rate limit per backend user (default 10, 0 disables)
+     */
     #[Test]
     public function getConfigurationReadsRedeliveryAndRateLimit(): void
     {
@@ -41,6 +48,79 @@ final class ExtensionConfigurationProviderTest extends UnitTestCase
         self::assertSame(10, $defaults->rateLimit);
     }
 
+    /**
+     * Scenario: Out of range
+     */
+    #[Test]
+    public function getConfigurationReadsTheVideoSettings(): void
+    {
+        $defaults = $this->createSubject([])->getConfiguration();
+        self::assertFalse($defaults->videoEnabled);
+        self::assertSame(60, $defaults->videoMaxDuration);
+        self::assertSame(60 * 160 * 1024, $defaults->videoMaxSize());
+
+        $own = $this->createSubject(['videoEnabled' => '1', 'videoMaxDuration' => '900'])->getConfiguration();
+        self::assertTrue($own->videoEnabled);
+        self::assertSame(300, $own->videoMaxDuration);
+        self::assertSame(300 * 160 * 1024, $own->videoMaxSize());
+        self::assertSame(10, $this->createSubject(['videoMaxDuration' => '3'])->getConfiguration()->videoMaxDuration);
+    }
+
+    /**
+     * Scenario: Default list
+     * Scenario: Own list with labels
+     * Scenario: Invalid and duplicate entries
+     * Scenario: Nothing valid left
+     */
+    #[Test]
+    public function getConfigurationReadsTheCategories(): void
+    {
+        self::assertSame(['bug' => '', 'content' => '', 'idea' => '', 'other' => ''], $this->createSubject([])->getConfiguration()->categories);
+        self::assertSame(
+            ['bug' => '', 'question' => 'Question', 'design' => 'Design'],
+            $this->createSubject(['categories' => 'bug, question=Question , design=Design'])->getConfiguration()->categories,
+        );
+        self::assertSame(['bug' => '', 'idea' => ''], $this->createSubject(['categories' => 'bug,Bug Report,bug=Defect,<b>x</b>,idea'])->getConfiguration()->categories);
+        self::assertSame(['bug' => '', 'content' => '', 'idea' => '', 'other' => ''], $this->createSubject(['categories' => ' , ,=Label'])->getConfiguration()->categories);
+    }
+
+    /**
+     * Scenario: Own list
+     * Scenario: Two final states
+     * Scenario: Initial status cannot be closed
+     * Scenario: Reopen status not usable
+     */
+    #[Test]
+    public function getConfigurationResolvesTheStatusRoles(): void
+    {
+        $defaults = $this->createSubject([])->getConfiguration();
+        self::assertSame(['new' => '', 'in_progress' => '', 'closed' => ''], $defaults->statuses);
+        self::assertSame('new', $defaults->initialStatus());
+        self::assertSame(['closed'], $defaults->closedStatuses);
+        self::assertSame('in_progress', $defaults->reopenStatus);
+
+        $own = $this->createSubject([
+            'statuses' => 'new, waiting=Waiting for reply, closed, rejected=Rejected',
+            'closedStatuses' => 'closed, rejected, unknown',
+            'reopenStatus' => 'waiting',
+        ])->getConfiguration();
+        self::assertSame(['new', 'waiting', 'closed', 'rejected'], $own->statusValues());
+        self::assertSame(['closed', 'rejected'], $own->closedStatuses, 'unconfigured closed status ignored');
+        self::assertSame('waiting', $own->reopenStatus);
+        self::assertTrue($own->isClosed('rejected'));
+        self::assertFalse($own->isClosed('removed'), 'a status that is no longer configured counts as open');
+
+        self::assertSame(['closed'], $this->createSubject(['closedStatuses' => 'new,closed'])->getConfiguration()->closedStatuses, 'initial status cannot be closed');
+        self::assertSame([], $this->createSubject(['closedStatuses' => ''])->getConfiguration()->closedStatuses, 'no closed status');
+        self::assertSame('new', $this->createSubject(['statuses' => 'new,closed'])->getConfiguration()->reopenStatus, 'reopen status not configured');
+        self::assertSame('new', $this->createSubject(['reopenStatus' => 'closed'])->getConfiguration()->reopenStatus, 'reopen status closed');
+        self::assertSame('open', $this->createSubject(['statuses' => ' , Done!,open=Open,done=Done'])->getConfiguration()->initialStatus());
+        self::assertSame(['new', 'in_progress', 'closed'], $this->createSubject(['statuses' => ' , Done!'])->getConfiguration()->statusValues(), 'nothing valid left');
+    }
+
+    /**
+     * Scenario: Missing recipients
+     */
     #[Test]
     public function getConfigurationDropsInvalidRecipients(): void
     {
@@ -49,6 +129,9 @@ final class ExtensionConfigurationProviderTest extends UnitTestCase
         self::assertSame(['team@example.com'], $configuration->recipients);
     }
 
+    /**
+     * Requirement: Retention cleanup (default retentionDays 180)
+     */
     #[Test]
     public function getConfigurationFallsBackToDefaultsForMissingOrInvalidValues(): void
     {
@@ -60,6 +143,9 @@ final class ExtensionConfigurationProviderTest extends UnitTestCase
         self::assertSame(180, $configuration->retentionDays);
     }
 
+    /**
+     * Scenario: Disabled IP address
+     */
     #[Test]
     public function getConfigurationReadsSwitchedOffDetails(): void
     {
@@ -71,6 +157,9 @@ final class ExtensionConfigurationProviderTest extends UnitTestCase
         self::assertTrue($configuration->collects(CollectableField::ClientUrl));
     }
 
+    /**
+     * Scenario: Request token
+     */
     #[Test]
     public function getConfigurationReadsDeniedUrlParameters(): void
     {
@@ -79,6 +168,9 @@ final class ExtensionConfigurationProviderTest extends UnitTestCase
         self::assertContains('ADMCMD_*', $this->createSubject([])->getConfiguration()->deniedUrlParameters);
     }
 
+    /**
+     * Scenario: Custom channel disabled
+     */
     #[Test]
     public function getConfigurationReadsDisabledDeliveryChannels(): void
     {
@@ -86,6 +178,10 @@ final class ExtensionConfigurationProviderTest extends UnitTestCase
         self::assertSame([], $this->createSubject([])->getConfiguration()->disabledDeliveryChannels);
     }
 
+    /**
+     * Scenario: Extension disabled
+     * Scenario: Switched off
+     */
     #[Test]
     public function getConfigurationReadsDisabledSwitch(): void
     {
@@ -94,6 +190,9 @@ final class ExtensionConfigurationProviderTest extends UnitTestCase
         self::assertTrue($this->createSubject([])->getConfiguration()->conversationEnabled, 'on by default');
     }
 
+    /**
+     * Requirement: Retention cleanup (default retentionDays 180)
+     */
     #[Test]
     public function getConfigurationHandlesUnconfiguredExtension(): void
     {

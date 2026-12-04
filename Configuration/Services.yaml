@@ -12,5 +12,7 @@ services:
     # TYPO3 13 registers no PSR-20 clock (TYPO3 14 does); symfony/clock comes with the Core
     Psr\Clock\ClockInterface:
         alias: Symfony\Component\Clock\NativeClock
+        # public: tests replace the clock like the TYPO3 14 one
+        public: true
 
     Symfony\Component\Clock\NativeClock: ~

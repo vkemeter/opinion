@@ -29,12 +29,15 @@
 		"typo3/cms-setup": "^13.4"
 	},
 	"require-dev": {
+		"a9f/typo3-fractor": "^1.1",
 		"friendsofphp/php-cs-fixer": "^3.95",
 		"kubawerlos/php-cs-fixer-custom-fixers": "^3.37",
-		"phpstan/phpstan": "^2.1",
+		"phpstan/phpstan": "~2.3.0",
 		"phpstan/phpstan-phpunit": "^2.0",
 		"phpstan/phpstan-strict-rules": "^2.0",
+		"rector/rector": "~2.8.0",
 		"saschaegerer/phpstan-typo3": "^2.1",
+		"ssch/typo3-rector": "^3.17",
 		"typo3/cms-dashboard": "^13.4",
 		"typo3/testing-framework": "^9.5"
 	},
@@ -53,6 +56,7 @@
 	},
 	"config": {
 		"allow-plugins": {
+			"a9f/fractor-extension-installer": true,
 			"typo3/class-alias-loader": true,
 			"typo3/cms-composer-installers": true
 		},
@@ -66,17 +70,25 @@
 				"providesPackages": {}
 			},
 			"extension-key": "opinion",
-			"version": "2.0.0",
+			"version": "2.3.1",
 			"web-dir": ".Build/public"
 		}
 	},
 	"scripts": {
 		"check": [
 			"@check:cs",
-			"@check:stan"
+			"@check:stan",
+			"@check:rector",
+			"@check:fractor"
 		],
 		"check:cs": [
 			"php-cs-fixer fix --dry-run --diff -v"
+		],
+		"check:fractor": [
+			"fractor process -c Build/fractor/fractor.php --dry-run"
+		],
+		"check:rector": [
+			"rector process -c Build/rector/rector.php --dry-run"
 		],
 		"check:stan": [
 			"phpstan analyse -c Build/phpstan/phpstan.neon --memory-limit=-1"

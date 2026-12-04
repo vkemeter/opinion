@@ -23,7 +23,7 @@ status; delivery details and all actions stay with administrators.
 
 List
     Newest first, with date, category, severity, source, sender and their
-    email address, the start of the message, a screenshot marker, the
+    email address, the start of the message, a screenshot or video marker, the
     status, the conversation (number of messages, *New* when there are
     messages you have not read yet) and the delivery status.
 
@@ -37,18 +37,23 @@ Search and filter
     their own feedback only.
 
 Detail view
-    The full message and the screenshot (click to open it in full size) side
-    by side, below them the status, for administrators the delivery status,
+    The full message and the screenshot (click to open it in full size) or
+    the video with a download link side by side, below them the status, for
+    administrators the delivery status,
     the number of delivery attempts and the log. Then the conversation with
     the form to save, and the collected details as sections that are
-    collapsed until you click them. For feedback that is *Failed* or *Pending*, the button
+    collapsed until you click them; for a video the context at the end of
+    the recording is one of them (*At the end of the recording*) when it
+    differs from the start. For feedback that is *Failed* or *Pending*, the button
     :guilabel:`Deliver again` starts a new delivery attempt right away; it
     ignores :confval:`extconf-redelivermaxattempts`. The result is shown as a
     message and appended to the log.
 
 Status
-    Every feedback starts as *New*. Administrators set it to *New*,
-    *In progress* or *Closed* in the form below the conversation and save it
+    Every feedback starts with the first configured status, by default *New*.
+    Administrators set any configured status (by default *New*,
+    *In progress* or *Closed*, see :confval:`extconf-statuses`) in the form
+    below the conversation and save it
     with :guilabel:`Save`, together with a message or alone, so neither gets
     lost. When the form is invalid, nothing of it is saved. The status is independent of the delivery: it
     neither starts nor changes a delivery. Feedback stored before version 1.2
@@ -63,7 +68,8 @@ Conversation
     Administrators write in every conversation, editors in the conversations
     of their own feedback. Messages cannot be edited or deleted. No email is
     sent for them; the email for new feedback stays as it is. When the sender
-    answers a *Closed* feedback, its status changes to *In progress*; a
+    answers a closed feedback, its status changes to
+    :confval:`extconf-reopenstatus` (by default *In progress*); a
     message of an administrator does not change the status, the status
     selected in the form is saved as it is. The conversation can be switched
     off with :confval:`extconf-conversation`.
@@ -128,7 +134,7 @@ Clean up old feedback
 
 The console command `opinion:cleanup` deletes feedback records older than
 :confval:`extconf-retentiondays`, including their file references,
-screenshot files, conversation messages and read state.
+screenshot and video files, conversation messages and read state.
 
 ..  code-block:: bash
 
@@ -138,8 +144,22 @@ screenshot files, conversation messages and read state.
     # Older than 30 days
     vendor/bin/typo3 opinion:cleanup --days=30
 
+    # All feedback, regardless of age
+    vendor/bin/typo3 opinion:cleanup --days=0
+
+    # Closed feedback older than retentionDays
+    vendor/bin/typo3 opinion:cleanup --status=closed
+
+    # All closed feedback, regardless of age
+    vendor/bin/typo3 opinion:cleanup --days=0 --status=closed
+
     # Only report what would be deleted
     vendor/bin/typo3 opinion:cleanup --dry-run
+
+`--status` takes one or more processing statuses, comma-separated
+(one of :confval:`extconf-statuses`, by default `new`, `in_progress`,
+`closed`), and is combined with the age. An unknown
+status or a negative `--days` stops the command before anything is deleted.
 
 The command exits with a non-zero code when a record or file could not be
 deleted.
@@ -158,6 +178,11 @@ Data and privacy
     outside the web root. They are delivered only through the feedback module
     in the backend, to administrators and to the sender of the feedback. The
     TYPO3 file dump URL (`eID=dumpFile`) always answers `403` for them.
+*   Videos are stored and delivered like screenshots. The email never
+    carries a video, it links the detail view instead. Video is off by
+    default (:confval:`extconf-videoenabled`); the dialog tells the sender
+    before every recording that everything visible and typed in the tab is
+    in the video.
 *   Blacked-out areas are burnt into the screenshot in the browser; the
     original capture never leaves the page.
 *   The browser sends a fixed set of details only, the server drops every

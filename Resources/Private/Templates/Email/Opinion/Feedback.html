@@ -1,5 +1,6 @@
 <html
 	xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
+	xmlns:opinion="http://typo3.org/ns/Vkemeter/Opinion/ViewHelpers"
 	data-namespace-typo3-fluid="true">
 	<f:layout name="SystemEmail" />
 	<f:section name="Title">{f:translate(extensionName: 'opinion', key: 'email.headline')}</f:section>
@@ -15,7 +16,7 @@
 					valign="top">
 					{f:translate(extensionName: 'opinion', key: 'tx_opinion_feedback.category')}
 				</th>
-				<td>{f:translate(extensionName: 'opinion', key: 'category.{submission.category.value}')}</td>
+				<td>{opinion:label(list: 'category', value: submission.category)}</td>
 			</tr>
 			<tr>
 				<th
@@ -67,8 +68,24 @@
 			</p>
 		</f:if>
 
+		<f:if condition="{submission.pins}">
+			<h4>{f:translate(extensionName: 'opinion', key: 'tx_opinion_feedback.pins')}</h4>
+			<ol>
+				<f:for each="{submission.pins}" as="pin">
+					<li value="{pin.number}">{pin.comment -> f:format.nl2br()}</li>
+				</f:for>
+			</ol>
+		</f:if>
+
+		<f:if condition="{video}">
+			<h4>{f:translate(extensionName: 'opinion', key: 'tx_opinion_feedback.video')}</h4>
+			<p style="word-break: break-all">
+				{f:translate(extensionName: 'opinion', key: 'email.video', arguments: {size: video.size})}<f:if condition="{video.url}">: <a href="{video.url}">{video.url}</a></f:if>
+			</p>
+		</f:if>
+
 		<f:for
-			each="{context: context, clientInfo: clientInfo, systemInfo: systemInfo}"
+			each="{context: context, contextAtEnd: contextAtEnd, clientInfo: clientInfo, systemInfo: systemInfo}"
 			as="rows"
 			key="section">
 			<f:if condition="{rows}">

@@ -11,8 +11,8 @@ use Vkemeter\Opinion\Repository\FeedbackRepository;
 use Vkemeter\Opinion\Storage\ScreenshotStorage;
 
 /**
- * Deletes feedback records created before a given date together with their
- * screenshots and conversation. A record is only removed after its screenshots are gone.
+ * Deletes feedback records together with their screenshots and conversation, filtered by
+ * age and processing status. A record is only removed after its screenshots are gone.
  */
 final readonly class FeedbackCleaner
 {
@@ -23,18 +23,22 @@ final readonly class FeedbackCleaner
         private ConversationRepository $conversationRepository,
     ) {}
 
-    public function cleanup(\DateTimeImmutable $createdBefore, bool $dryRun): CleanupResult
+    /**
+     * @param \DateTimeImmutable|null $createdBefore null = any age
+     * @param list<string> $statuses only these processing statuses, [] = all
+     */
+    public function cleanup(?\DateTimeImmutable $createdBefore, bool $dryRun, array $statuses = []): CleanupResult
     {
         $records = 0;
-        $screenshots = 0;
+        $files = 0;
         $messages = 0;
         $errors = [];
 
-        foreach ($this->feedbackRepository->findUidsCreatedBefore($createdBefore->getTimestamp()) as $feedbackUid) {
-            $fileUids = $this->feedbackRepository->findScreenshotFileUids($feedbackUid);
+        foreach ($this->feedbackRepository->findUidsForCleanup($createdBefore?->getTimestamp(), $statuses) as $feedbackUid) {
+            $fileUids = $this->feedbackRepository->findCaptureFileUids($feedbackUid);
             if ($dryRun) {
                 $records++;
-                $screenshots += count($fileUids);
+                $files += count($fileUids);
                 $messages += $this->conversationRepository->countByFeedback($feedbackUid);
                 continue;
             }
@@ -46,7 +50,7 @@ final readonly class FeedbackCleaner
                     } catch (FileDoesNotExistException) {
                         // Already gone, the reference is removed with the record
                     }
-                    $screenshots++;
+                    $files++;
                 }
                 $messages += $this->conversationRepository->removeByFeedback($feedbackUid);
                 $this->feedbackRepository->remove($feedbackUid);
@@ -56,6 +60,6 @@ final readonly class FeedbackCleaner
             }
         }
 
-        return new CleanupResult($records, $screenshots, $messages, $errors);
+        return new CleanupResult($records, $files, $messages, $errors);
     }
 }

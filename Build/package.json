@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "test:browser": "node ../Tests/Browser/dialog.test.mjs",
-    "lint:js": "cd .. && eslint --config Build/eslint.config.mjs Resources/Public/JavaScript Tests/Browser"
+    "lint:js": "cd .. && eslint --config Build/eslint.config.mjs Resources/Public/JavaScript Tests/Browser Build/Pages"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -1,6 +1,6 @@
-<f:layout name="SystemEmail" />
+{namespace opinion=Vkemeter\Opinion\ViewHelpers}<f:layout name="SystemEmail" />
 <f:section name="Title">{f:translate(extensionName: 'opinion', key: 'email.headline')}</f:section>
-<f:section name="Main">{f:translate(extensionName: 'opinion', key: 'tx_opinion_feedback.category')}: {f:translate(extensionName: 'opinion', key: 'category.{submission.category.value}')}
+<f:section name="Main">{f:translate(extensionName: 'opinion', key: 'tx_opinion_feedback.category')}: {opinion:label(list: 'category', value: submission.category) -> f:format.raw()}
 {f:translate(extensionName: 'opinion', key: 'tx_opinion_feedback.severity')}: {f:translate(extensionName: 'opinion', key: 'severity.{submission.severity.value}')}
 {f:translate(extensionName: 'opinion', key: 'tx_opinion_feedback.source')}: {f:translate(extensionName: 'opinion', key: 'source.{submission.source.value}')}
 {f:translate(extensionName: 'opinion', key: 'tx_opinion_feedback.be_user')}: {sender.realName -> f:format.raw()} ({sender.username -> f:format.raw()}) {sender.email -> f:format.raw()}
@@ -8,7 +8,12 @@
 </f:if>
 {f:translate(extensionName: 'opinion', key: 'tx_opinion_feedback.message')}:
 {submission.message -> f:format.raw()}
-<f:for each="{context: context, clientInfo: clientInfo, systemInfo: systemInfo}" as="rows" key="section"><f:if condition="{rows}">
+<f:if condition="{submission.pins}">
+{f:translate(extensionName: 'opinion', key: 'tx_opinion_feedback.pins')}:
+<f:for each="{submission.pins}" as="pin">{pin.number}. {pin.comment -> f:format.raw()}
+</f:for></f:if><f:if condition="{video}">
+{f:translate(extensionName: 'opinion', key: 'email.video', arguments: {size: video.size}) -> f:format.raw()}<f:if condition="{video.url}">: {video.url -> f:format.raw()}</f:if>
+</f:if><f:for each="{context: context, contextAtEnd: contextAtEnd, clientInfo: clientInfo, systemInfo: systemInfo}" as="rows" key="section"><f:if condition="{rows}">
 
 {f:translate(extensionName: 'opinion', key: 'email.section.{section}')}:
 <f:for each="{rows}" as="value" key="label">{label -> f:format.raw()}: {value -> f:format.raw()}

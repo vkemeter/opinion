@@ -8,6 +8,22 @@
                 <source>Disabled delivery channels: comma-separated identifiers of channels that do not deliver feedback, e.g. email or the identifier of a custom channel. Empty = all channels deliver.</source>
                 <target>Deaktivierte Zustellkanäle: kommagetrennte Kennungen der Kanäle, die kein Feedback zustellen, z. B. email oder die Kennung eines eigenen Kanals. Leer = alle Kanäle stellen zu.</target>
             </trans-unit>
+            <trans-unit id="extconf.categories">
+                <source>Categories offered in the dialog, in this order: comma-separated entries value or value=Label (value: a-z, 0-9, _ and -, at most 30 characters). A translation category.&lt;value&gt; wins over the label. Empty or invalid = bug,content,idea,other.</source>
+                <target>Kategorien im Dialog, in dieser Reihenfolge: kommagetrennte Einträge wert oder wert=Label (wert: a-z, 0-9, _ und -, höchstens 30 Zeichen). Eine Übersetzung category.&lt;wert&gt; hat Vorrang vor dem Label. Leer oder ungültig = bug,content,idea,other.</target>
+            </trans-unit>
+            <trans-unit id="extconf.statuses">
+                <source>Processing statuses, in this order: comma-separated entries value or value=Label (same rules as the categories). The first one is the status of new feedback. A translation status.&lt;value&gt; wins over the label. Empty or invalid = new,in_progress,closed.</source>
+                <target>Bearbeitungsstatus, in dieser Reihenfolge: kommagetrennte Einträge wert oder wert=Label (gleiche Regeln wie bei den Kategorien). Der erste ist der Status neuer Feedbacks. Eine Übersetzung status.&lt;wert&gt; hat Vorrang vor dem Label. Leer oder ungültig = new,in_progress,closed.</target>
+            </trans-unit>
+            <trans-unit id="extconf.closedStatuses">
+                <source>Closed statuses: comma-separated statuses that count as done; all others count as open (page module, admin panel, dashboard). The first status can never be closed. Empty = no status is closed.</source>
+                <target>Geschlossene Status: kommagetrennte Status, die als erledigt gelten; alle anderen gelten als offen (Seitenmodul, Admin Panel, Dashboard). Der erste Status kann nie geschlossen sein. Leer = kein Status ist geschlossen.</target>
+            </trans-unit>
+            <trans-unit id="extconf.reopenStatus">
+                <source>Status a closed feedback gets when its sender replies. If it is not configured or closed, the first status is used.</source>
+                <target>Status, den ein geschlossenes Feedback bekommt, wenn der Absender antwortet. Ist er nicht konfiguriert oder geschlossen, wird der erste Status verwendet.</target>
+            </trans-unit>
             <trans-unit id="extconf.recipients">
                 <source>Recipients: comma-separated email addresses that receive the feedback</source>
                 <target>Empfänger: kommagetrennte E-Mail-Adressen, an die das Feedback geschickt wird</target>
@@ -23,6 +39,18 @@
             <trans-unit id="extconf.conversation">
                 <source>Conversation: administrators and the sender of a feedback exchange messages in the module "Feedback"</source>
                 <target>Unterhaltung: Administratoren und der Absender eines Feedbacks tauschen im Modul "Feedback" Nachrichten aus</target>
+            </trans-unit>
+            <trans-unit id="extconf.category.video">
+                <source>Video</source>
+                <target>Video</target>
+            </trans-unit>
+            <trans-unit id="extconf.videoEnabled">
+                <source>Enable video: the dialog offers a short video of the browser tab instead of a screenshot. Everything visible and typed in the tab during the recording is in the video.</source>
+                <target>Video aktivieren: Der Dialog bietet statt eines Screenshots ein kurzes Video des Browser-Tabs an. Alles, was während der Aufnahme im Tab sichtbar ist und eingetippt wird, ist im Video.</target>
+            </trans-unit>
+            <trans-unit id="extconf.videoMaxDuration">
+                <source>Maximum video length in seconds (10–300). Videos may be up to this length × 160 KB; the PHP settings upload_max_filesize and post_max_size must allow that.</source>
+                <target>Maximale Videolänge in Sekunden (10–300). Videos dürfen bis zu dieser Länge × 160 KB groß sein; die PHP-Einstellungen upload_max_filesize und post_max_size müssen das erlauben.</target>
             </trans-unit>
             <trans-unit id="extconf.enabled">
                 <source>Enable feedback: shows the feedback triggers and accepts submissions</source>
@@ -75,6 +103,22 @@
             <trans-unit id="tx_opinion_feedback.page_uid">
                 <source>Page</source>
                 <target>Seite</target>
+            </trans-unit>
+            <trans-unit id="tx_opinion_feedback.video">
+                <source>Video</source>
+                <target>Video</target>
+            </trans-unit>
+            <trans-unit id="tx_opinion_feedback.context_at_end">
+                <source>Context at the end of the recording</source>
+                <target>Kontext am Ende der Aufnahme</target>
+            </trans-unit>
+            <trans-unit id="tx_opinion_feedback.pins">
+                <source>Pin comments</source>
+                <target>Pin-Kommentare</target>
+            </trans-unit>
+            <trans-unit id="tx_opinion_feedback.backend_url">
+                <source>Backend URL</source>
+                <target>Backend-URL</target>
             </trans-unit>
             <trans-unit id="tx_opinion_feedback.client_info">
                 <source>Browser and device</source>
@@ -180,6 +224,10 @@
                 <source>Your feedback has been saved, but could not be delivered. The team will see it in the backend.</source>
                 <target>Ihr Feedback wurde gespeichert, konnte aber nicht zugestellt werden. Das Team sieht es im Backend.</target>
             </trans-unit>
+            <trans-unit id="response.videoStorageUnavailable">
+                <source>The video cannot be stored at the moment. Please send your feedback without a video.</source>
+                <target>Das Video kann derzeit nicht gespeichert werden. Bitte senden Sie Ihr Feedback ohne Video.</target>
+            </trans-unit>
             <trans-unit id="response.screenshotStorageUnavailable">
                 <source>The screenshot cannot be stored at the moment. Please send your feedback without a screenshot.</source>
                 <target>Der Screenshot kann derzeit nicht gespeichert werden. Bitte senden Sie Ihr Feedback ohne Screenshot.</target>
@@ -248,6 +296,38 @@
                 <source>The screenshot could not be uploaded.</source>
                 <target>Der Screenshot konnte nicht hochgeladen werden.</target>
             </trans-unit>
+            <trans-unit id="error.video.tooLarge">
+                <source>The video is too large.</source>
+                <target>Das Video ist zu groß.</target>
+            </trans-unit>
+            <trans-unit id="error.video.invalidType">
+                <source>The video must be an MP4 or WebM file.</source>
+                <target>Das Video muss eine MP4- oder WebM-Datei sein.</target>
+            </trans-unit>
+            <trans-unit id="error.video.uploadFailed">
+                <source>The video could not be uploaded.</source>
+                <target>Das Video konnte nicht hochgeladen werden.</target>
+            </trans-unit>
+            <trans-unit id="error.video.videoDisabled">
+                <source>Videos are not accepted.</source>
+                <target>Videos werden nicht angenommen.</target>
+            </trans-unit>
+            <trans-unit id="error.video.withScreenshot">
+                <source>Please send either a screenshot or a video.</source>
+                <target>Bitte entweder einen Screenshot oder ein Video senden.</target>
+            </trans-unit>
+            <trans-unit id="error.contextAtEnd.invalid">
+                <source>The page details at the end of the recording could not be read.</source>
+                <target>Die Seitendetails am Ende der Aufnahme konnten nicht gelesen werden.</target>
+            </trans-unit>
+            <trans-unit id="error.contextAtEnd.tooLarge">
+                <source>The page details at the end of the recording are too large.</source>
+                <target>Die Seitendetails am Ende der Aufnahme sind zu groß.</target>
+            </trans-unit>
+            <trans-unit id="error.pins.invalid">
+                <source>The pin comments could not be read. Please mark up the screenshot again.</source>
+                <target>Die Pin-Kommentare konnten nicht gelesen werden. Bitte markieren Sie den Screenshot erneut.</target>
+            </trans-unit>
             <trans-unit id="email.headline">
                 <source>New feedback</source>
                 <target>Neues Feedback</target>
@@ -264,9 +344,69 @@
                 <source>Browser and device</source>
                 <target>Browser und Gerät</target>
             </trans-unit>
+            <trans-unit id="email.video">
+                <source>Video (%s MB) in the backend</source>
+                <target>Video (%s MB) im Backend</target>
+            </trans-unit>
+            <trans-unit id="email.section.contextAtEnd">
+                <source>At the end of the recording</source>
+                <target>Am Ende der Aufnahme</target>
+            </trans-unit>
             <trans-unit id="email.section.systemInfo">
                 <source>System</source>
                 <target>System</target>
+            </trans-unit>
+            <trans-unit id="dialog.capture">
+                <source>Screenshot or video</source>
+                <target>Screenshot oder Video</target>
+            </trans-unit>
+            <trans-unit id="dialog.captureScreenshot">
+                <source>Screenshot</source>
+                <target>Screenshot</target>
+            </trans-unit>
+            <trans-unit id="dialog.captureVideo">
+                <source>Video</source>
+                <target>Video</target>
+            </trans-unit>
+            <trans-unit id="dialog.videoNotice">
+                <source>Everything visible in this tab and everything you type during the recording is in the video. It cannot be blacked out afterwards. The dialog closes while recording; stop with "Stop".</source>
+                <target>Alles, was während der Aufnahme in diesem Tab sichtbar ist und eingetippt wird, ist im Video. Es kann danach nicht geschwärzt werden. Während der Aufnahme schließt sich der Dialog; beenden mit „Stopp“.</target>
+            </trans-unit>
+            <trans-unit id="dialog.videoStart">
+                <source>Start recording</source>
+                <target>Aufnahme starten</target>
+            </trans-unit>
+            <trans-unit id="dialog.videoRetake">
+                <source>Record again</source>
+                <target>Neu aufnehmen</target>
+            </trans-unit>
+            <trans-unit id="dialog.videoRemove">
+                <source>Remove video</source>
+                <target>Video entfernen</target>
+            </trans-unit>
+            <trans-unit id="dialog.videoPreview">
+                <source>Preview of the video</source>
+                <target>Vorschau des Videos</target>
+            </trans-unit>
+            <trans-unit id="dialog.videoRecording">
+                <source>Recording</source>
+                <target>Aufnahme</target>
+            </trans-unit>
+            <trans-unit id="dialog.videoTimeLeft">
+                <source>{time} left</source>
+                <target>noch {time}</target>
+            </trans-unit>
+            <trans-unit id="dialog.videoStop">
+                <source>Stop</source>
+                <target>Stopp</target>
+            </trans-unit>
+            <trans-unit id="dialog.videoDenied">
+                <source>The recording was cancelled.</source>
+                <target>Die Aufnahme wurde abgebrochen.</target>
+            </trans-unit>
+            <trans-unit id="dialog.videoFailed">
+                <source>The video could not be recorded.</source>
+                <target>Das Video konnte nicht aufgenommen werden.</target>
             </trans-unit>
             <trans-unit id="dialog.title">
                 <source>Send feedback</source>
@@ -369,8 +509,8 @@
                 <target>Screenshot markieren</target>
             </trans-unit>
             <trans-unit id="dialog.annotationHint">
-                <source>Draw on the screenshot with the mouse, a pen or your finger. Crop it to the relevant part and add short notes as text. Black out personal data before sending.</source>
-                <target>Zeichnen Sie mit der Maus, einem Stift oder dem Finger auf den Screenshot. Schneiden Sie ihn auf den relevanten Teil zu und ergänzen Sie kurze Notizen als Text. Schwärzen Sie personenbezogene Daten vor dem Senden.</target>
+                <source>Draw on the screenshot with the mouse, a pen or your finger. Crop it to the relevant part and set numbered pins with a comment each. Black out personal data before sending.</source>
+                <target>Zeichnen Sie mit der Maus, einem Stift oder dem Finger auf den Screenshot. Schneiden Sie ihn auf den relevanten Teil zu und setzen Sie nummerierte Pins mit je einem Kommentar. Schwärzen Sie personenbezogene Daten vor dem Senden.</target>
             </trans-unit>
             <trans-unit id="dialog.annotationTools">
                 <source>Tool</source>
@@ -384,13 +524,21 @@
                 <source>Arrow</source>
                 <target>Pfeil</target>
             </trans-unit>
-            <trans-unit id="dialog.annotationText">
-                <source>Text</source>
-                <target>Text</target>
+            <trans-unit id="dialog.annotationPin">
+                <source>Pin with comment</source>
+                <target>Pin mit Kommentar</target>
             </trans-unit>
-            <trans-unit id="dialog.annotationTextField">
-                <source>Text on the screenshot</source>
-                <target>Text auf dem Screenshot</target>
+            <trans-unit id="dialog.annotationPinField">
+                <source>Comment for pin {number}</source>
+                <target>Kommentar zu Pin {number}</target>
+            </trans-unit>
+            <trans-unit id="dialog.annotationPinAdd">
+                <source>Add</source>
+                <target>Hinzufügen</target>
+            </trans-unit>
+            <trans-unit id="dialog.pinComments">
+                <source>Pin comments</source>
+                <target>Pin-Kommentare</target>
             </trans-unit>
             <trans-unit id="dialog.annotationCrop">
                 <source>Crop</source>
@@ -488,6 +636,18 @@
                 <source>Show feedback</source>
                 <target>Feedback anzeigen</target>
             </trans-unit>
+            <trans-unit id="module.list.hasVideo">
+                <source>With video</source>
+                <target>Mit Video</target>
+            </trans-unit>
+            <trans-unit id="module.list.capture">
+                <source>Screenshot or video</source>
+                <target>Screenshot oder Video</target>
+            </trans-unit>
+            <trans-unit id="module.show.downloadVideo">
+                <source>Download video</source>
+                <target>Video herunterladen</target>
+            </trans-unit>
             <trans-unit id="module.list.hasScreenshot">
                 <source>With screenshot</source>
                 <target>Mit Screenshot</target>
@@ -503,6 +663,10 @@
             <trans-unit id="module.list.page">
                 <source>Page %1$d of %2$d</source>
                 <target>Seite %1$d von %2$d</target>
+            </trans-unit>
+            <trans-unit id="module.list.pagination">
+                <source>Pagination</source>
+                <target>Seitennavigation</target>
             </trans-unit>
             <trans-unit id="module.show.openScreenshot">
                 <source>Open screenshot in full size</source>
@@ -605,8 +769,8 @@
                 <target>URLs</target>
             </trans-unit>
             <trans-unit id="extconf.deniedUrlParameters">
-                <source>Query parameters removed from the page and module URL: comma-separated, case-insensitive, a trailing * matches a prefix (ADMCMD_*). The backend request token is always removed.</source>
-                <target>Query-Parameter, die aus der Seiten- und Modul-URL entfernt werden: kommagetrennt, ohne Beachtung der Groß-/Kleinschreibung, ein * am Ende passt auf einen Präfix (ADMCMD_*). Das Request-Token des Backends wird immer entfernt.</target>
+                <source>Parameters removed from the query and the fragment of the page and module URL: comma-separated, case-insensitive, a trailing * matches a prefix (ADMCMD_*). The backend request token is always removed.</source>
+                <target>Parameter, die aus der Query und dem Fragment der Seiten- und Modul-URL entfernt werden: kommagetrennt, ohne Beachtung der Groß-/Kleinschreibung, ein * am Ende passt auf einen Präfix (ADMCMD_*). Das Request-Token des Backends wird immer entfernt.</target>
             </trans-unit>
             <trans-unit id="extconf.collect_client_url">
                 <source>Page URL</source>

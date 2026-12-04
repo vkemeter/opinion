@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Vkemeter\Opinion\Controller;
 
+use Psr\Clock\ClockInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
@@ -23,18 +24,21 @@ use TYPO3\CMS\Core\Resource\FileRepository;
 use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use Vkemeter\Opinion\Access\AccessChecker;
 use Vkemeter\Opinion\Configuration\ConfigurationProviderInterface;
-use Vkemeter\Opinion\Domain\Category;
+use Vkemeter\Opinion\Configuration\OpinionConfiguration;
 use Vkemeter\Opinion\Domain\DeliveryStatus;
-use Vkemeter\Opinion\Domain\FeedbackStatus;
 use Vkemeter\Opinion\Domain\Severity;
 use Vkemeter\Opinion\Domain\Source;
+use Vkemeter\Opinion\Factory\StoredSubmissionFactory;
+use Vkemeter\Opinion\Formatting\ConfiguredLabels;
 use Vkemeter\Opinion\Formatting\DataFlattener;
+use Vkemeter\Opinion\Link\LinkableHosts;
 use Vkemeter\Opinion\Link\ReportedUrl;
 use Vkemeter\Opinion\Redelivery\Redeliverer;
 use Vkemeter\Opinion\Repository\ConversationRepository;
 use Vkemeter\Opinion\Repository\FeedbackFilter;
 use Vkemeter\Opinion\Repository\FeedbackRepository;
 use Vkemeter\Opinion\Storage\ScreenshotStorage;
+use Vkemeter\Opinion\Validation\SubmissionValidator;
 
 /**
  * Module "Feedback": administrators see all submissions and manage delivery
@@ -59,6 +63,9 @@ final readonly class FeedbackModuleController
         private AccessChecker $accessChecker,
         private ScreenshotStorage $screenshotStorage,
         private ConversationRepository $conversationRepository,
+        private LinkableHosts $linkableHosts,
+        private ClockInterface $clock,
+        private ConfiguredLabels $configuredLabels,
     ) {}
 
     public function listAction(ServerRequestInterface $request): ResponseInterface
@@ -67,14 +74,15 @@ final readonly class FeedbackModuleController
             return $this->accessDenied();
         }
         $senderUid = $this->getSenderFilter();
-        $filter = FeedbackFilter::fromQueryParameters($request->getQueryParams());
+        $configuration = $this->configurationProvider->getConfiguration();
+        $filter = FeedbackFilter::fromQueryParameters($request->getQueryParams(), $configuration);
         $filterParameters = $filter->toQueryParameters();
         $total = $this->feedbackRepository->countAll($senderUid, $filter);
         $pages = max(1, (int)ceil($total / self::ITEMS_PER_PAGE));
         $currentPage = min($pages, max(1, (int)($request->getQueryParams()['page'] ?? 1)));
 
         $items = $this->feedbackRepository->findPage(self::ITEMS_PER_PAGE, ($currentPage - 1) * self::ITEMS_PER_PAGE, $senderUid, $filter);
-        $conversationEnabled = $this->configurationProvider->getConfiguration()->conversationEnabled;
+        $conversationEnabled = $configuration->conversationEnabled;
         $unreadUids = $conversationEnabled ? $this->conversationRepository->findUnreadFeedbackUids($this->getUserUid(), $senderUid) : [];
         $messageCounts = $conversationEnabled ? $this->conversationRepository->countByFeedbackUids(array_map(static fn(array $item): int => (int)$item['uid'], $items)) : [];
 
@@ -86,7 +94,7 @@ final readonly class FeedbackModuleController
                     'message_count' => $messageCounts[(int)$item['uid']] ?? 0,
                     'unread' => in_array((int)$item['uid'], $unreadUids, true),
                     // The address at submission time, also for senders deleted since
-                    'sender_email' => $this->getSenderEmail($this->decode($item['system_info'] ?? null)),
+                    'sender_email' => $this->getSenderEmail(StoredSubmissionFactory::decode($item['system_info'] ?? null)),
                     'show_url' => $this->buildUri('opinion_feedback.show', ['uid' => (int)$item['uid'], ...$filterParameters]),
                 ],
                 $items,
@@ -98,11 +106,16 @@ final readonly class FeedbackModuleController
             'filterActive' => $filter->isActive(),
             'filterForm' => $this->buildGetForm('opinion_feedback'),
             'filterOptions' => [
-                'status' => array_map(static fn(FeedbackStatus $case): string => $case->value, FeedbackStatus::cases()),
-                'category' => array_map(static fn(Category $case): string => $case->value, Category::cases()),
+                'status' => $configuration->statusValues(),
+                'category' => $configuration->categoryValues(),
                 'severity' => array_map(static fn(Severity $case): string => $case->value, Severity::cases()),
                 'source' => array_map(static fn(Source $case): string => $case->value, Source::cases()),
                 'deliveryStatus' => array_map(static fn(DeliveryStatus $case): string => $case->value, DeliveryStatus::cases()),
+            ],
+            // Configured values have no fixed translation key
+            'filterLabels' => [
+                'category' => $this->labelsOf('category', $configuration->categoryValues(), $configuration),
+                'status' => $this->labelsOf('status', $configuration->statusValues(), $configuration),
             ],
             'pagination' => [
                 'current' => $currentPage,
@@ -134,12 +147,13 @@ final readonly class FeedbackModuleController
             // Only the viewer's own read state changes
             $this->conversationRepository->markRead($uid, $this->getUserUid());
         }
-        $systemInfo = $this->decode($record['system_info'] ?? null);
-        $context = $this->decode($record['context'] ?? null);
-        $clientInfo = $this->decode($record['client_info'] ?? null);
+        $systemInfo = StoredSubmissionFactory::decode($record['system_info'] ?? null);
+        $context = StoredSubmissionFactory::decode($record['context'] ?? null);
+        $contextAtEnd = StoredSubmissionFactory::decode($record['context_at_end'] ?? null);
+        $clientInfo = StoredSubmissionFactory::decode($record['client_info'] ?? null);
 
         $view = $this->moduleTemplateFactory->create($request);
-        $filterParameters = FeedbackFilter::fromQueryParameters($request->getQueryParams())->toQueryParameters();
+        $filterParameters = FeedbackFilter::fromQueryParameters($request->getQueryParams(), $this->configurationProvider->getConfiguration())->toQueryParameters();
         $buttonBar = $view->getDocHeaderComponent()->getButtonBar();
         $buttonBar->addButton(
             $buttonBar->makeLinkButton()
@@ -153,6 +167,8 @@ final readonly class FeedbackModuleController
             'record' => $record,
             'sender' => is_array($systemInfo['backendUser'] ?? null) ? $systemInfo['backendUser'] : [],
             'screenshot' => $screenshots[0] ?? null,
+            'pins' => SubmissionValidator::normalizePins(StoredSubmissionFactory::decode($record['pins'] ?? null)) ?? [],
+            'video' => $this->fileRepository->findByRelation(FeedbackRepository::TABLE, 'video', $uid)[0] ?? null,
             'conversationEnabled' => $conversationEnabled,
             'messages' => $messages,
             'messageMaxLength' => self::MESSAGE_MAX_LENGTH,
@@ -160,11 +176,14 @@ final readonly class FeedbackModuleController
             // Passed through the forms, so the way back to the list keeps the filter
             'filterParameters' => $filterParameters,
             'canRedeliver' => $this->isAdmin() && $this->redeliverer->isUndelivered($record),
-            'statuses' => array_map(static fn(FeedbackStatus $status): string => $status->value, FeedbackStatus::cases()),
-            'reportedUrl' => ReportedUrl::fromDetails($clientInfo, $context, true),
+            // A status that is no longer configured stays selectable as the current one, so saving a message keeps it
+            'statuses' => array_values(array_unique([...$this->configurationProvider->getConfiguration()->statusValues(), (string)$record['status']])),
+            'reportedUrl' => ReportedUrl::fromDetails($clientInfo, $context, $this->linkableHosts->forRequest($request), true),
             // The URLs are shown once as reportedUrl
             'sections' => [
                 'context' => $this->dataFlattener->flatten(array_diff_key($context, ['url' => true])),
+                // Only where the recording ended elsewhere
+                'contextAtEnd' => $contextAtEnd !== $context ? $this->dataFlattener->flatten($contextAtEnd) : [],
                 'clientInfo' => $this->dataFlattener->flatten(array_diff_key($clientInfo, ['url' => true])),
                 'systemInfo' => $this->dataFlattener->flatten(array_diff_key($systemInfo, ['backendUser' => true])),
             ],
@@ -195,13 +214,18 @@ final readonly class FeedbackModuleController
         $statusChosen = isset($body['status']);
         $status = null;
         if ($statusChosen) {
-            $status = FeedbackStatus::tryFrom((string)$body['status']);
-            if ($status === null || (!$this->isAdmin() && $status->value !== $record['status'])) {
-                $this->addFlashMessage($status === null ? 'module.status.invalid' : 'module.status.denied', 'module.save.title', ContextualFeedbackSeverity::ERROR);
+            $status = (string)$body['status'];
+            $unchanged = $status === $record['status'];
+            if (!$unchanged && !in_array($status, $this->configurationProvider->getConfiguration()->statusValues(), true)) {
+                $this->addFlashMessage('module.status.invalid', 'module.save.title', ContextualFeedbackSeverity::ERROR);
+                return $redirect;
+            }
+            if (!$unchanged && !$this->isAdmin()) {
+                $this->addFlashMessage('module.status.denied', 'module.save.title', ContextualFeedbackSeverity::ERROR);
                 return $redirect;
             }
             // Unchanged status: nothing to write
-            $status = $status->value === $record['status'] ? null : $status;
+            $status = $unchanged ? null : $status;
         }
 
         $message = trim((string)($body['message'] ?? ''));
@@ -226,8 +250,9 @@ final readonly class FeedbackModuleController
 
         $userUid = $this->getUserUid();
         // A reply of the sender reopens closed feedback, unless a status was chosen in the same form
-        $reopen = !$statusChosen && (int)$record['be_user'] === $userUid && $record['status'] === FeedbackStatus::Closed->value;
-        $this->conversationRepository->add($uid, $userUid, $message, new \DateTimeImmutable(), $reopen ? FeedbackStatus::InProgress : $status);
+        $configuration = $this->configurationProvider->getConfiguration();
+        $reopen = !$statusChosen && (int)$record['be_user'] === $userUid && $configuration->isClosed((string)$record['status']);
+        $this->conversationRepository->add($uid, $userUid, $message, \DateTimeImmutable::createFromInterface($this->clock->now()), $reopen ? $configuration->reopenStatus : $status);
         $key = match (true) {
             $status !== null => 'module.save.saved',
             $reopen => 'module.conversation.reopened',
@@ -243,18 +268,15 @@ final readonly class FeedbackModuleController
      */
     public function screenshotAction(ServerRequestInterface $request): ResponseInterface
     {
-        if (!$this->hasModuleAccess()) {
-            return $this->accessDenied();
-        }
-        $uid = (int)($request->getQueryParams()['uid'] ?? 0);
-        // Another user's feedback is treated like an unknown uid
-        $record = $uid > 0 ? $this->feedbackRepository->findByUid($uid, $this->getSenderFilter()) : null;
-        $screenshot = $record !== null ? ($this->fileRepository->findByRelation(FeedbackRepository::TABLE, 'screenshot', $uid)[0] ?? null) : null;
-        if (!$screenshot instanceof FileReference) {
-            return new HtmlResponse('', 404);
-        }
+        return $this->streamCapture($request, 'screenshot');
+    }
 
-        return $this->screenshotStorage->stream($screenshot->getOriginalFile());
+    /**
+     * Delivers the video of one feedback, with range requests for seeking; same access rules as the detail view.
+     */
+    public function videoAction(ServerRequestInterface $request): ResponseInterface
+    {
+        return $this->streamCapture($request, 'video');
     }
 
     /**
@@ -293,7 +315,7 @@ final readonly class FeedbackModuleController
     {
         $filter = is_array($body) && is_array($body['filter'] ?? null) ? $body['filter'] : [];
 
-        return FeedbackFilter::fromQueryParameters($filter)->toQueryParameters();
+        return FeedbackFilter::fromQueryParameters($filter, $this->configurationProvider->getConfiguration())->toQueryParameters();
     }
 
     /**
@@ -307,6 +329,22 @@ final readonly class FeedbackModuleController
         parse_str((string)parse_url($uri, PHP_URL_QUERY), $hidden);
 
         return ['action' => (string)parse_url($uri, PHP_URL_PATH), 'hidden' => $hidden];
+    }
+
+    private function streamCapture(ServerRequestInterface $request, string $field): ResponseInterface
+    {
+        if (!$this->hasModuleAccess()) {
+            return $this->accessDenied();
+        }
+        $uid = (int)($request->getQueryParams()['uid'] ?? 0);
+        // Another user's feedback is treated like an unknown uid
+        $record = $uid > 0 ? $this->feedbackRepository->findByUid($uid, $this->getSenderFilter()) : null;
+        $file = $record !== null ? ($this->fileRepository->findByRelation(FeedbackRepository::TABLE, $field, $uid)[0] ?? null) : null;
+        if (!$file instanceof FileReference) {
+            return new HtmlResponse('', 404);
+        }
+
+        return $this->screenshotStorage->stream($file->getOriginalFile(), $request->getHeaderLine('Range'));
     }
 
     /**
@@ -347,6 +385,20 @@ final readonly class FeedbackModuleController
         return $backendUser instanceof BackendUserAuthentication ? $backendUser : null;
     }
 
+    /**
+     * @param list<string> $values
+     * @return array<string, string> value => label
+     */
+    private function labelsOf(string $list, array $values, OpinionConfiguration $configuration): array
+    {
+        $labels = [];
+        foreach ($values as $value) {
+            $labels[$value] = $this->configuredLabels->label($list, $value, $configuration, $this->getLanguageService());
+        }
+
+        return $labels;
+    }
+
     private function addFlashMessage(string $key, string $titleKey, ContextualFeedbackSeverity $severity): void
     {
         $languageService = $this->getLanguageService();
@@ -374,19 +426,6 @@ final readonly class FeedbackModuleController
         $sender = $systemInfo['backendUser'] ?? null;
 
         return is_array($sender) && is_string($sender['email'] ?? null) ? $sender['email'] : '';
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function decode(mixed $json): array
-    {
-        if (is_array($json)) {
-            return $json;
-        }
-        $decoded = is_string($json) && $json !== '' ? json_decode($json, true) : null;
-
-        return is_array($decoded) ? $decoded : [];
     }
 
     private function getLanguageService(): LanguageService

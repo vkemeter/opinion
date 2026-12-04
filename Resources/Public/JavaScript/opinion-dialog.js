@@ -1,9 +1,11 @@
 import { collectClientInfo } from './client-info.js';
 import { el } from './dom.js';
+import { icon } from './icons.js';
 import { ScreenshotControl } from './screenshot-control.js';
 
-// Generous, the request can carry a screenshot of up to 10 MB
+// Generous, the request can carry a screenshot of up to 10 MB or a video of up to about 48 MB
 const SUBMIT_TIMEOUT_MS = 60000;
+const VIDEO_SUBMIT_TIMEOUT_MS = 300000;
 
 /**
  * Opens the feedback dialog. The configuration is built on the server by
@@ -24,6 +26,21 @@ export function openOpinionDialog(config) {
 let instanceCounter = 0;
 
 /**
+ * Header with title, the intro of the form and the close button (×) that closes the dialog like Cancel.
+ */
+function dialogHeader(dialog, labels, id, withIntro) {
+  const closeButton = el('button', { class: 'opinion-dialog__close', type: 'button', 'aria-label': labels.close, title: labels.close }, [icon('cancel')]);
+  closeButton.addEventListener('click', () => dialog.close());
+  return el('div', { class: 'opinion-dialog__header' }, [
+    el('div', { class: 'opinion-dialog__heading' }, [
+      el('h1', { class: 'opinion-dialog__title', id: `${id}-title` }, labels.title),
+      ...(withIntro ? [el('p', { class: 'opinion-dialog__intro' }, labels.intro)] : []),
+    ]),
+    closeButton,
+  ]);
+}
+
+/**
  * Tells users who cannot send feedback (no email address) why, instead of the form.
  */
 function openUnavailableNotice(config) {
@@ -38,8 +55,10 @@ function openUnavailableNotice(config) {
   );
   dialog.append(
     el('div', { class: 'opinion-dialog__form' }, [
-      el('h2', { class: 'opinion-dialog__title', id: `${id}-title` }, config.labels.title),
-      el('p', { class: 'opinion-dialog__status opinion-dialog__status--error', id: `${id}-message` }, config.unavailable.message),
+      dialogHeader(dialog, config.labels, id, false),
+      el('div', { class: 'opinion-dialog__body' }, [
+        el('p', { class: 'opinion-dialog__status opinion-dialog__status--error', id: `${id}-message` }, config.unavailable.message),
+      ]),
       el('div', { class: 'opinion-dialog__footer' }, [closeButton, settingsLink]),
     ]),
   );
@@ -60,9 +79,15 @@ class OpinionDialog {
 
   open() {
     document.body.append(this.element);
-    this.element.addEventListener('close', () => this.destroy(), { once: true });
+    // While recording the dialog is closed with its input kept, see reopen()
+    this.element.addEventListener('close', () => this.recording || this.destroy());
     this.element.showModal();
     this.message.focus();
+  }
+
+  reopen() {
+    this.recording = false;
+    this.element.showModal();
   }
 
   destroy() {
@@ -78,10 +103,7 @@ class OpinionDialog {
       this.submit();
     });
 
-    const header = el('div', { class: 'opinion-dialog__header' }, [
-      el('h2', { class: 'opinion-dialog__title', id: `${this.id}-title` }, this.labels.title),
-      el('p', { class: 'opinion-dialog__intro' }, this.labels.intro),
-    ]);
+    const header = dialogHeader(dialog, this.labels, this.id, true);
 
     this.message = el('textarea', {
       class: 'opinion-dialog__textarea',
@@ -113,13 +135,23 @@ class OpinionDialog {
     this.screenshotControl = new ScreenshotControl({
       labels: this.labels,
       id: `${this.id}-screenshot`,
+      captureKinds: this.config.captureKinds,
+      video: this.config.video,
       beforeCapture: () => this.setCapturing(true),
       afterCapture: () => this.setCapturing(false),
+      beforeRecording: () => {
+        // A modal dialog makes the page inert
+        this.recording = true;
+        this.element.close();
+      },
+      afterRecording: () => this.reopen(),
+      collectContextAtEnd: this.config.collectContextAtEnd,
     });
     const screenshotField = el('fieldset', { class: 'opinion-dialog__fieldset' }, [
-      el('legend', { class: 'opinion-dialog__label' }, this.labels.screenshot),
+      el('legend', { class: 'opinion-dialog__label' }, this.screenshotControl.kinds.length > 1 ? this.labels.capture : this.labels.screenshot),
       this.screenshotControl.element,
       this.errorElement('screenshot'),
+      this.errorElement('video'),
     ]);
 
     this.status = el('p', { class: 'opinion-dialog__status', role: 'status', 'aria-live': 'polite' });
@@ -127,9 +159,11 @@ class OpinionDialog {
     this.sendButton = el('button', { class: 'opinion-dialog__button opinion-dialog__button--primary', type: 'submit' }, this.labels.send);
     this.cancelButton = el('button', { class: 'opinion-dialog__button', type: 'button' }, this.labels.cancel);
     this.cancelButton.addEventListener('click', () => this.element.close());
-    const footer = el('div', { class: 'opinion-dialog__footer' }, [this.cancelButton, this.sendButton]);
+    this.footer = el('div', { class: 'opinion-dialog__footer' }, [this.cancelButton, this.sendButton]);
+    // Only the body scrolls, title and buttons stay visible
+    this.body = el('div', { class: 'opinion-dialog__body' }, [messageField, selects, screenshotField, this.status]);
 
-    this.form.append(header, messageField, selects, screenshotField, this.status, footer);
+    this.form.append(header, this.body, this.footer);
     dialog.append(this.form);
     return dialog;
   }
@@ -176,14 +210,21 @@ class OpinionDialog {
     body.append('source', this.config.source);
     body.append('clientInfo', JSON.stringify(collectClientInfo(this.config.collect?.client)));
     body.append('context', JSON.stringify(this.config.context || {}));
-    const screenshot = this.screenshotControl.getBlob();
-    if (screenshot) {
-      body.append('screenshot', screenshot, 'screenshot.jpg');
+    const capture = this.screenshotControl.getCapture();
+    if (capture) {
+      body.append(capture.field, capture.blob, capture.filename);
+      if (capture.contextAtEnd) {
+        body.append('contextAtEnd', JSON.stringify(capture.contextAtEnd));
+      }
+      if (capture.pins.length > 0) {
+        body.append('pins', JSON.stringify(capture.pins));
+      }
     }
 
     this.setBusy(true);
     try {
-      const response = await fetch(this.config.endpoint, { method: 'POST', body, credentials: 'same-origin', signal: AbortSignal.timeout(SUBMIT_TIMEOUT_MS) });
+      const timeout = capture?.field === 'video' ? VIDEO_SUBMIT_TIMEOUT_MS : SUBMIT_TIMEOUT_MS;
+      const response = await fetch(this.config.endpoint, { method: 'POST', body, credentials: 'same-origin', signal: AbortSignal.timeout(timeout) });
       if (response.status === 401) {
         this.showStatus(this.labels.sessionExpired, true);
         return;
@@ -211,11 +252,10 @@ class OpinionDialog {
   }
 
   showSuccess(message) {
-    for (const child of Array.from(this.form.children)) {
-      if (!child.classList.contains('opinion-dialog__header') && child !== this.status) {
-        child.hidden = true;
-      }
+    for (const child of Array.from(this.body.children)) {
+      child.hidden = child !== this.status;
     }
+    this.footer.hidden = true;
     this.form.querySelector('.opinion-dialog__intro').hidden = true;
     this.showStatus(message, false);
     const closeButton = el('button', { class: 'opinion-dialog__button opinion-dialog__button--primary', type: 'button' }, this.labels.close);

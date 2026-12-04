@@ -7,6 +7,18 @@
             <trans-unit id="extconf.disabledDeliveryChannels">
                 <source>Disabled delivery channels: comma-separated identifiers of channels that do not deliver feedback, e.g. email or the identifier of a custom channel. Empty = all channels deliver.</source>
             </trans-unit>
+            <trans-unit id="extconf.categories">
+                <source>Categories offered in the dialog, in this order: comma-separated entries value or value=Label (value: a-z, 0-9, _ and -, at most 30 characters). A translation category.&lt;value&gt; wins over the label. Empty or invalid = bug,content,idea,other.</source>
+            </trans-unit>
+            <trans-unit id="extconf.statuses">
+                <source>Processing statuses, in this order: comma-separated entries value or value=Label (same rules as the categories). The first one is the status of new feedback. A translation status.&lt;value&gt; wins over the label. Empty or invalid = new,in_progress,closed.</source>
+            </trans-unit>
+            <trans-unit id="extconf.closedStatuses">
+                <source>Closed statuses: comma-separated statuses that count as done; all others count as open (page module, admin panel, dashboard). The first status can never be closed. Empty = no status is closed.</source>
+            </trans-unit>
+            <trans-unit id="extconf.reopenStatus">
+                <source>Status a closed feedback gets when its sender replies. If it is not configured or closed, the first status is used.</source>
+            </trans-unit>
             <trans-unit id="extconf.recipients">
                 <source>Recipients: comma-separated email addresses that receive the feedback</source>
             </trans-unit>
@@ -18,6 +30,15 @@
             </trans-unit>
             <trans-unit id="extconf.conversation">
                 <source>Conversation: administrators and the sender of a feedback exchange messages in the module "Feedback"</source>
+            </trans-unit>
+            <trans-unit id="extconf.category.video">
+                <source>Video</source>
+            </trans-unit>
+            <trans-unit id="extconf.videoEnabled">
+                <source>Enable video: the dialog offers a short video of the browser tab instead of a screenshot. Everything visible and typed in the tab during the recording is in the video.</source>
+            </trans-unit>
+            <trans-unit id="extconf.videoMaxDuration">
+                <source>Maximum video length in seconds (10–300). Videos may be up to this length × 160 KB; the PHP settings upload_max_filesize and post_max_size must allow that.</source>
             </trans-unit>
             <trans-unit id="extconf.enabled">
                 <source>Enable feedback: shows the feedback triggers and accepts submissions</source>
@@ -57,6 +78,18 @@
             </trans-unit>
             <trans-unit id="tx_opinion_feedback.page_uid">
                 <source>Page</source>
+            </trans-unit>
+            <trans-unit id="tx_opinion_feedback.video">
+                <source>Video</source>
+            </trans-unit>
+            <trans-unit id="tx_opinion_feedback.context_at_end">
+                <source>Context at the end of the recording</source>
+            </trans-unit>
+            <trans-unit id="tx_opinion_feedback.pins">
+                <source>Pin comments</source>
+            </trans-unit>
+            <trans-unit id="tx_opinion_feedback.backend_url">
+                <source>Backend URL</source>
             </trans-unit>
             <trans-unit id="tx_opinion_feedback.client_info">
                 <source>Browser and device</source>
@@ -136,6 +169,9 @@
             <trans-unit id="response.notDelivered">
                 <source>Your feedback has been saved, but could not be delivered. The team will see it in the backend.</source>
             </trans-unit>
+            <trans-unit id="response.videoStorageUnavailable">
+                <source>The video cannot be stored at the moment. Please send your feedback without a video.</source>
+            </trans-unit>
             <trans-unit id="response.screenshotStorageUnavailable">
                 <source>The screenshot cannot be stored at the moment. Please send your feedback without a screenshot.</source>
             </trans-unit>
@@ -187,6 +223,30 @@
             <trans-unit id="error.screenshot.uploadFailed">
                 <source>The screenshot could not be uploaded.</source>
             </trans-unit>
+            <trans-unit id="error.video.tooLarge">
+                <source>The video is too large.</source>
+            </trans-unit>
+            <trans-unit id="error.video.invalidType">
+                <source>The video must be an MP4 or WebM file.</source>
+            </trans-unit>
+            <trans-unit id="error.video.uploadFailed">
+                <source>The video could not be uploaded.</source>
+            </trans-unit>
+            <trans-unit id="error.video.videoDisabled">
+                <source>Videos are not accepted.</source>
+            </trans-unit>
+            <trans-unit id="error.video.withScreenshot">
+                <source>Please send either a screenshot or a video.</source>
+            </trans-unit>
+            <trans-unit id="error.contextAtEnd.invalid">
+                <source>The page details at the end of the recording could not be read.</source>
+            </trans-unit>
+            <trans-unit id="error.contextAtEnd.tooLarge">
+                <source>The page details at the end of the recording are too large.</source>
+            </trans-unit>
+            <trans-unit id="error.pins.invalid">
+                <source>The pin comments could not be read. Please mark up the screenshot again.</source>
+            </trans-unit>
             <trans-unit id="email.headline">
                 <source>New feedback</source>
             </trans-unit>
@@ -199,8 +259,53 @@
             <trans-unit id="email.section.clientInfo">
                 <source>Browser and device</source>
             </trans-unit>
+            <trans-unit id="email.video">
+                <source>Video (%s MB) in the backend</source>
+            </trans-unit>
+            <trans-unit id="email.section.contextAtEnd">
+                <source>At the end of the recording</source>
+            </trans-unit>
             <trans-unit id="email.section.systemInfo">
                 <source>System</source>
+            </trans-unit>
+            <trans-unit id="dialog.capture">
+                <source>Screenshot or video</source>
+            </trans-unit>
+            <trans-unit id="dialog.captureScreenshot">
+                <source>Screenshot</source>
+            </trans-unit>
+            <trans-unit id="dialog.captureVideo">
+                <source>Video</source>
+            </trans-unit>
+            <trans-unit id="dialog.videoNotice">
+                <source>Everything visible in this tab and everything you type during the recording is in the video. It cannot be blacked out afterwards. The dialog closes while recording; stop with "Stop".</source>
+            </trans-unit>
+            <trans-unit id="dialog.videoStart">
+                <source>Start recording</source>
+            </trans-unit>
+            <trans-unit id="dialog.videoRetake">
+                <source>Record again</source>
+            </trans-unit>
+            <trans-unit id="dialog.videoRemove">
+                <source>Remove video</source>
+            </trans-unit>
+            <trans-unit id="dialog.videoPreview">
+                <source>Preview of the video</source>
+            </trans-unit>
+            <trans-unit id="dialog.videoRecording">
+                <source>Recording</source>
+            </trans-unit>
+            <trans-unit id="dialog.videoTimeLeft">
+                <source>{time} left</source>
+            </trans-unit>
+            <trans-unit id="dialog.videoStop">
+                <source>Stop</source>
+            </trans-unit>
+            <trans-unit id="dialog.videoDenied">
+                <source>The recording was cancelled.</source>
+            </trans-unit>
+            <trans-unit id="dialog.videoFailed">
+                <source>The video could not be recorded.</source>
             </trans-unit>
             <trans-unit id="dialog.title">
                 <source>Send feedback</source>
@@ -278,7 +383,7 @@
                 <source>Mark up screenshot</source>
             </trans-unit>
             <trans-unit id="dialog.annotationHint">
-                <source>Draw on the screenshot with the mouse, a pen or your finger. Crop it to the relevant part and add short notes as text. Black out personal data before sending.</source>
+                <source>Draw on the screenshot with the mouse, a pen or your finger. Crop it to the relevant part and set numbered pins with a comment each. Black out personal data before sending.</source>
             </trans-unit>
             <trans-unit id="dialog.annotationTools">
                 <source>Tool</source>
@@ -289,11 +394,17 @@
             <trans-unit id="dialog.annotationArrow">
                 <source>Arrow</source>
             </trans-unit>
-            <trans-unit id="dialog.annotationText">
-                <source>Text</source>
+            <trans-unit id="dialog.annotationPin">
+                <source>Pin with comment</source>
             </trans-unit>
-            <trans-unit id="dialog.annotationTextField">
-                <source>Text on the screenshot</source>
+            <trans-unit id="dialog.annotationPinField">
+                <source>Comment for pin {number}</source>
+            </trans-unit>
+            <trans-unit id="dialog.annotationPinAdd">
+                <source>Add</source>
+            </trans-unit>
+            <trans-unit id="dialog.pinComments">
+                <source>Pin comments</source>
             </trans-unit>
             <trans-unit id="dialog.annotationCrop">
                 <source>Crop</source>
@@ -367,6 +478,15 @@
             <trans-unit id="module.list.show">
                 <source>Show feedback</source>
             </trans-unit>
+            <trans-unit id="module.list.hasVideo">
+                <source>With video</source>
+            </trans-unit>
+            <trans-unit id="module.list.capture">
+                <source>Screenshot or video</source>
+            </trans-unit>
+            <trans-unit id="module.show.downloadVideo">
+                <source>Download video</source>
+            </trans-unit>
             <trans-unit id="module.list.hasScreenshot">
                 <source>With screenshot</source>
             </trans-unit>
@@ -378,6 +498,9 @@
             </trans-unit>
             <trans-unit id="module.list.page">
                 <source>Page %1$d of %2$d</source>
+            </trans-unit>
+            <trans-unit id="module.list.pagination">
+                <source>Pagination</source>
             </trans-unit>
             <trans-unit id="module.show.openScreenshot">
                 <source>Open screenshot in full size</source>
@@ -455,7 +578,7 @@
                 <source>URLs</source>
             </trans-unit>
             <trans-unit id="extconf.deniedUrlParameters">
-                <source>Query parameters removed from the page and module URL: comma-separated, case-insensitive, a trailing * matches a prefix (ADMCMD_*). The backend request token is always removed.</source>
+                <source>Parameters removed from the query and the fragment of the page and module URL: comma-separated, case-insensitive, a trailing * matches a prefix (ADMCMD_*). The backend request token is always removed.</source>
             </trans-unit>
             <trans-unit id="extconf.collect_client_url">
                 <source>Page URL</source>

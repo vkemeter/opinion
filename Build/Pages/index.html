@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Opinion: feedback with screenshots for TYPO3</title>
+  <meta name="description" content="Opinion is a TYPO3 extension. Editors send feedback with a marked-up screenshot or a video, and the browser, server and page details come with it.">
+  <meta property="og:title" content="Opinion: feedback with screenshots for TYPO3">
+  <meta property="og:description" content="Editors send feedback with a marked-up screenshot or a video from the website or the TYPO3 backend.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://vkemeter.github.io/opinion/images/AnnotationEditor-crop.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#features">Skip to the features</a>
+  <!-- Appears when the feature list scrolls out at the top; see .bar in styles.css -->
+  <nav class="bar" aria-label="Sections">
+    <a class="bar__home" href="#top" aria-label="Opinion: back to the top"><img src="images/Opinion-Logo.svg" width="200" height="81" alt=""></a>
+    <ul id="bar-menu" popover>
+        <li><a href="#screenshots">Screenshots</a></li>
+        <li><a href="#video">Video</a></li>
+        <li><a href="#details">Collected details</a></li>
+        <li><a href="#backend">Backend</a></li>
+        <li><a href="#open-feedback">Open feedback</a></li>
+        <li><a href="#email">Email</a></li>
+        <li><a href="#options">Options</a></li>
+        <li><a href="#channels">Own channels</a></li>
+    </ul>
+    <button class="bar__toggle" type="button" popovertarget="bar-menu" aria-label="Sections">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <script type="module">
+      const menu = document.getElementById('bar-menu');
+      menu.addEventListener('click', (event) => event.target.closest('a') && menu.matches(':popover-open') && menu.hidePopover());
+    </script>
+  </nav>
+  <header class="hero">
+    <div class="wrap">
+      <div>
+        <img class="hero__logo" src="images/Opinion-Logo.svg" width="200" height="81" alt="Opinion">
+        <h1>Feedback, right where it happens</h1>
+        <p>Opinion is a TYPO3 extension for feedback from editors. They report a problem from the website or the backend, and the screenshot, the page and the browser details come with it.</p>
+        <p class="hero__requires">Requires TYPO3 14.3+ and PHP 8.4+</p>
+        <code class="install">composer require vkemeter/opinion</code>
+        <div class="hero__actions">
+          <a class="button" href="https://docs.typo3.org/p/vkemeter/opinion/main/en-us/Installation/Index.html">Installation</a>
+          <a href="#features">See the features</a>
+        </div>
+      </div>
+      <img src="illustrations/hero.svg" width="600" height="440" fetchpriority="high" alt="A person at a desk reads an email with the subject Website is broken! and has three question marks above the head.">
+    </div>
+  </header>
+  <main>
+    <nav class="features" id="features" aria-labelledby="features-title">
+      <div class="wrap">
+        <h2 class="section-title" id="features-title">What Opinion does</h2>
+        <ul class="jump">
+          <li><a href="#screenshots"><img src="illustrations/screenshot.svg" width="96" height="96" alt="">Screenshots</a></li>
+          <li><a href="#video"><img src="illustrations/video.svg" width="96" height="96" alt="">Video</a></li>
+          <li><a href="#details"><img src="illustrations/details.svg" width="96" height="96" alt="">Collected details</a></li>
+          <li><a href="#backend"><img src="illustrations/backend.svg" width="96" height="96" alt="">Backend</a></li>
+          <li><a href="#open-feedback"><img src="illustrations/open-feedback.svg" width="96" height="96" alt="">Open feedback</a></li>
+          <li><a href="#email"><img src="illustrations/email.svg" width="96" height="96" alt="">Email</a></li>
+          <li><a href="#options"><img src="illustrations/options.svg" width="96" height="96" alt="">Options</a></li>
+          <li><a href="#channels"><img src="illustrations/channels.svg" width="96" height="96" alt="">Own channels</a></li>
+        </ul>
+      </div>
+    </nav>
+    <div class="details">
+    <section class="detail" id="screenshots" aria-labelledby="screenshots-title">
+      <div class="wrap">
+        <div class="detail__text">
+          <div class="detail__head">
+            <img src="illustrations/screenshot.svg" width="96" height="96" alt="">
+            <h2 id="screenshots-title">Screenshots with markings</h2>
+          </div>
+          <p>Editors open the feedback dialog in the frontend or in the backend. The browser takes a screenshot of the current tab, and in the editor they mark what is wrong before they send it.</p>
+          <dl class="icon-list">
+          <div>
+            <dt><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M13 2c.6 0 1 .4 1 1v10c0 .6-.4 1-1 1H3c-.6 0-1-.4-1-1V3c0-.6.4-1 1-1zm0-1H3c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-2-2-2"/></svg>Rectangle</dt>
+            <dd>Frames an area.</dd>
+          </div>
+          <div>
+            <dt><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3.354 13.354 11.5 5.207V10h1V3.5H6v1h4.793l-8.147 8.146z"/></svg>Arrow</dt>
+            <dd>Points at an element.</dd>
+          </div>
+          <div>
+            <dt><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 2h10v3h-1.25V3.5h-3V12.5H10V14H6v-1.5h1.25v-9h-3V5H3z"/></svg>Pin with comment</dt>
+            <dd>Sets a numbered badge with its own comment. The comments are listed in the module and in the email.</dd>
+          </div>
+          <div>
+            <dt><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8.071 3h.141C11.889 3.143 15 5.286 15 8.069c0 1.254-.699 2.427-1.849 3.314l-.792-.792c.956-.713 1.572-1.625 1.641-2.562 0-1.154-1.057-2.447-2.538-3.168.148.433.296.866.296 1.443a3.55 3.55 0 0 1-1.101 2.586L6.901 5.133c.315-.272.73-.442 1.144-.442.282 0 .423-.141.423-.282s-.282-.282-.423-.282c-.59 0-1.15.214-1.594.556L5.198 3.43A9.6 9.6 0 0 1 8.071 3M2 8.029c0 2.02 2.64 3.924 6 3.971a8 8 0 0 0 1.96-.272l.85.85A9.4 9.4 0 0 1 8 13c-4.03 0-7-2.286-7-5 0-1.287.7-2.478 1.858-3.374l.712.712C2.582 6.069 2 7.048 2 8.029m2.351-1.91 3.79 3.79-.087.001c-2.074 0-3.703-1.587-3.703-3.606zM2.354 1.646l12 12a.5.5 0 0 1-.708.708l-12-12a.5.5 0 0 1 .708-.708"/></svg>Black out</dt>
+            <dd>Covers personal data that must not be sent.</dd>
+          </div>
+          <div>
+            <dt><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M12 11V5c0-.6-.4-1-1-1H6v1h4.6c.3 0 .4.1.4.2V15h1v-3h3v-1z"/><path d="M8.8 11H5.2c-.1 0-.2-.1-.2-.2V1H4v3H1v1h3v6c0 .6.4 1 1 1h5v-1z"/></svg>Crop</dt>
+            <dd>Only the part inside the frame is sent.</dd>
+          </div>
+          </dl>
+          <p><span class="swatches" aria-hidden="true"><span class="red"></span><span class="yellow"></span><span class="blue"></span></span>Rectangle, arrow and pin come in three colours.</p>
+        </div>
+      <figure class="laptop">
+        <div class="laptop__screen">
+          <a class="shot" href="images/AnnotationEditor-full.webp"><img src="images/AnnotationEditor-crop.webp" width="1280" height="720" loading="lazy" alt="The screenshot editor with a red rectangle around a text and two numbered pins; the comment box of pin 2 is open."></a>
+        </div>
+      </figure>
+      <figure class="video">
+          <video controls muted playsinline preload="none" width="1280" height="720" poster="media/screenshot-poster.webp" aria-labelledby="screenshots-title" aria-describedby="screenshot-caption">
+            <source media="(width >= 1024px)" src="media/screenshot-desktop.webm" type="video/webm">
+            <source media="(width >= 600px)" src="media/screenshot-tablet.webm" type="video/webm">
+            <source src="media/screenshot-mobile.webm" type="video/webm">
+          </video>
+          <figcaption id="screenshot-caption">Video, about 30 seconds, no sound: an editor opens the dialog in the admin panel, takes a screenshot, draws a rectangle and an arrow, sets a pin with a comment, blacks out a name and sends the feedback.</figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="detail" id="video" aria-labelledby="video-title">
+      <div class="wrap">
+        <div class="detail__text">
+          <div class="detail__head">
+            <img src="illustrations/video.svg" width="96" height="96" alt="">
+            <h2 id="video-title">Video of the tab</h2>
+          </div>
+          <p>Some problems only show while someone clicks, for example a menu that closes too early. Editors can record the tab instead of taking a screenshot.</p>
+        </div>
+      <figure class="laptop">
+        <div class="laptop__screen">
+          <a class="shot" href="images/VideoRecording-full.webp"><img src="images/VideoRecording-crop.webp" width="1280" height="720" loading="lazy" alt="The website during a recording: the menu Erleben is open, and a bar at the bottom shows Recording, the time left and a Stop button."></a>
+        </div>
+      </figure>
+      <figure class="video">
+          <video controls muted playsinline preload="none" width="1280" height="720" poster="media/video-poster.webp" aria-labelledby="video-title" aria-describedby="video-caption">
+            <source media="(width >= 1024px)" src="media/video-desktop.webm" type="video/webm">
+            <source media="(width >= 600px)" src="media/video-tablet.webm" type="video/webm">
+            <source src="media/video-mobile.webm" type="video/webm">
+          </video>
+          <figcaption id="video-caption">Video, about 25 seconds, no sound: an editor switches the dialog to video, records clicks on the page, stops the recording and sends it.</figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="detail" id="details" aria-labelledby="details-title">
+      <div class="wrap">
+        <div class="detail__text">
+          <div class="detail__head">
+            <img src="illustrations/details.svg" width="96" height="96" alt="">
+            <h2 id="details-title">Collected details</h2>
+          </div>
+          <p>Each feedback entry carries the details a developer asks for first. The editor does not have to type them.</p>
+          <dl class="icon-list">
+            <div>
+              <dt><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M1.5 5.5h13"/></svg>Browser</dt>
+              <dd>Browser and language, screen and window size, colour scheme, URL and page title.</dd>
+            </div>
+            <div>
+              <dt><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><rect x="2.5" y="2" width="11" height="5" rx="1"/><rect x="2.5" y="9" width="11" height="5" rx="1"/><path d="M5 4.5h1M5 11.5h1"/></svg>Server</dt>
+              <dd>TYPO3 and PHP version, application context, the anonymised IP address.</dd>
+            </div>
+            <div>
+              <dt><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M3.5 1.5h6l3 3v10h-9z"/><path d="M9.5 1.5v3h3M5.5 8h5M5.5 10.5h5"/></svg>Page and module</dt>
+              <dd>The page with site, language and workspace, or the backend module the editor was in.</dd>
+            </div>
+          </dl>
+          <p>An administrator can switch off each detail. Cookies, <code>localStorage</code> and <code>sessionStorage</code> are never read.</p>
+        </div>
+      <figure class="laptop">
+        <div class="laptop__screen">
+          <a class="shot" href="images/CollectedDetails-full.webp"><img src="images/CollectedDetails-crop.webp" width="1030" height="580" loading="lazy" alt="The collected details of a feedback in the module: the group Browser and device is open and lists page title, user agent, platform and language."></a>
+        </div>
+      </figure>
+      </div>
+    </section>
+    <section class="detail" id="backend" aria-labelledby="backend-title">
+      <div class="wrap">
+        <div class="detail__text">
+          <div class="detail__head">
+            <img src="illustrations/backend.svg" width="96" height="96" alt="">
+            <h2 id="backend-title">Stored in the backend</h2>
+          </div>
+          <p>Each feedback entry is saved as a record first and delivered second, so a failing service does not lose it.</p>
+          <ul>
+            <li>Administrators and the sender write to each other in the module, without email.</li>
+            <li>Administrators can set a processing status.</li>
+            <li>Editors see their own feedback, administrators see all of it.</li>
+          </ul>
+        </div>
+      <figure class="laptop">
+        <div class="laptop__screen">
+          <a class="shot" href="images/ModuleDetailView-full.webp"><img src="images/ModuleDetailView-crop.webp" width="960" height="540" loading="lazy" alt="The conversation of a feedback entry in the module: a question from the administrator, the answer of the editor and the field for a reply."></a>
+        </div>
+      </figure>
+      <figure class="video">
+          <video controls muted playsinline preload="none" width="1280" height="720" poster="media/backend-poster.webp" aria-labelledby="backend-title" aria-describedby="backend-caption">
+            <source media="(width >= 1024px)" src="media/backend-desktop.webm" type="video/webm">
+            <source media="(width >= 600px)" src="media/backend-tablet.webm" type="video/webm">
+            <source src="media/backend-mobile.webm" type="video/webm">
+          </video>
+          <figcaption id="backend-caption">Video, about 23 seconds, no sound: an administrator opens a feedback entry in the module, writes a reply in the conversation and sets the status to In progress.</figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="detail" id="open-feedback" aria-labelledby="open-feedback-title">
+      <div class="wrap">
+        <div class="detail__text">
+          <div class="detail__head">
+            <img src="illustrations/open-feedback.svg" width="96" height="96" alt="">
+            <h2 id="open-feedback-title">Open feedback on the page</h2>
+          </div>
+          <p>Before an editor reports a problem, they can see whether someone has already reported it.</p>
+          <ul>
+            <li>The admin panel on the website shows the number of open feedback entries for the current page and lists them.</li>
+            <li>The page module shows the open feedback of a page above its content.</li>
+            <li>With the TYPO3 dashboard installed, three widgets show open feedback, new messages and the latest feedback.</li>
+          </ul>
+          <div class="shots">
+          <a class="shot" href="images/AdminPanelPageFeedback-full.webp"><img src="images/AdminPanelPageFeedback-crop.webp" width="760" height="240" loading="lazy" alt="The admin panel tab Feedback on this page with two open entries, their date and status."></a>
+          <a class="shot" href="images/DashboardWidgets-full.webp"><img src="images/DashboardWidgets-crop.webp" width="505" height="220" loading="lazy" alt="The dashboard widgets Open feedback (3) and New messages (1)."></a>
+          </div>
+        </div>
+      <figure class="laptop">
+        <div class="laptop__screen">
+          <a class="shot" href="images/PageModuleFeedback-full.webp"><img src="images/PageModuleFeedback-crop.webp" width="710" height="400" loading="lazy" alt="The page module of the page Über uns with a box Open feedback on this page: 3, listing each entry with status and date."></a>
+        </div>
+      </figure>
+      <figure class="video">
+          <video controls muted playsinline preload="none" width="1280" height="720" poster="media/open-feedback-poster.webp" aria-labelledby="open-feedback-title" aria-describedby="open-feedback-caption">
+            <source media="(width >= 1024px)" src="media/open-feedback-desktop.webm" type="video/webm">
+            <source media="(width >= 600px)" src="media/open-feedback-tablet.webm" type="video/webm">
+            <source src="media/open-feedback-mobile.webm" type="video/webm">
+          </video>
+          <figcaption id="open-feedback-caption">Video, about 21 seconds, no sound: the admin panel shows two open entries for a page, the page module shows them above the content, and the dashboard widgets show the counts.</figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="detail" id="email" aria-labelledby="email-title">
+      <div class="wrap">
+        <div class="detail__text">
+          <div class="detail__head">
+            <img src="illustrations/email.svg" width="96" height="96" alt="">
+            <h2 id="email-title">Email</h2>
+          </div>
+          <p>Each feedback entry goes to the recipients set in the extension configuration. The sender is the reply-to address, so an answer reaches the editor directly.</p>
+        </div>
+      <figure class="laptop">
+        <div class="laptop__screen">
+          <a class="shot" href="images/Email-full.webp"><img src="images/Email-crop.webp" width="960" height="540" loading="lazy" alt="The feedback email in a mail client: sent to the team, reply-to the editor, with the subject, the category and the severity."></a>
+        </div>
+      </figure>
+      <figure class="video">
+          <video controls muted playsinline preload="none" width="1280" height="720" poster="media/email-poster.webp" aria-labelledby="email-title" aria-describedby="email-caption">
+            <source media="(width >= 1024px)" src="media/email-desktop.webm" type="video/webm">
+            <source media="(width >= 600px)" src="media/email-tablet.webm" type="video/webm">
+            <source src="media/email-mobile.webm" type="video/webm">
+          </video>
+          <figcaption id="email-caption">Video, about 22 seconds, no sound: an email with the subject, message, screenshot and collected details is opened in a mail client.</figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="detail" id="options" aria-labelledby="options-title">
+      <div class="wrap">
+        <div class="detail__text">
+          <div class="detail__head">
+            <img src="illustrations/options.svg" width="96" height="96" alt="">
+            <h2 id="options-title">Options</h2>
+          </div>
+          <p>Administrators decide in the extension configuration what Opinion collects and where it sends feedback.</p>
+          <ul>
+            <li>Switch off a delivery channel by its identifier, for example <code>email</code>. With every channel off, feedback is only stored.</li>
+            <li>Switch video recording on and set its maximum length.</li>
+            <li>Switch off single collected details.</li>
+            <li>Set your own categories and statuses, the recipients and a subject prefix.</li>
+          </ul>
+        </div>
+      <figure class="laptop">
+        <div class="laptop__screen">
+          <a class="shot" href="images/ExtensionConfiguration-full.webp"><img src="images/ExtensionConfiguration-crop.webp" width="960" height="540" loading="lazy" alt="The extension configuration of Opinion: the field Disabled delivery channels contains email, below it the categories and the statuses."></a>
+        </div>
+      </figure>
+      </div>
+    </section>
+    <section class="detail" id="channels" aria-labelledby="channels-title">
+      <div class="wrap">
+        <div class="detail__text">
+          <div class="detail__head">
+            <img src="illustrations/channels.svg" width="96" height="96" alt="">
+            <h2 id="channels-title">Own delivery channels</h2>
+          </div>
+          <p>A delivery channel is your own PHP class that hands feedback to your ticket system, for example to create a GitLab issue.</p>
+          <p><a class="more-link" href="https://docs.typo3.org/p/vkemeter/opinion/main/en-us/Developer/Index.html#developer-delivery-channel">Add a delivery channel</a> in the developer documentation.</p>
+        </div>
+      <figure class="laptop">
+        <div class="laptop__screen">
+          <pre class="code" aria-label="PHP example of an own delivery channel"><code><span class="k">final readonly class</span> GitLabIssueChannel
+    <span class="k">implements</span> DeliveryChannelInterface
+{
+    <span class="k">public function</span> getIdentifier(): string { <span class="k">return</span> <span class="s">'gitlab'</span>; }
+
+    <span class="k">public function</span> deliver(Submission $submission, ?File $screenshot,
+        OpinionConfiguration $configuration): DeliveryResult
+    {
+        <span class="c">// Create the issue through the GitLab API</span>
+        <span class="k">return</span> DeliveryResult::success(<span class="s">'gitlab'</span>, <span class="s">'Issue created'</span>);
+    }
+}</code></pre>
+        </div>
+      </figure>
+      </div>
+    </section>
+    </div>
+  </main>
+  <footer class="footer">
+    <div class="wrap">
+      <ul>
+        <li><a href="https://docs.typo3.org/p/vkemeter/opinion/main/en-us/">Documentation</a></li>
+        <li><a href="https://www.kemeter.de">Imprint</a></li>
+        <li><a href="https://github.com/vkemeter/opinion">GitHub Repository</a></li>
+      </ul>
+      <div>
+        <p>Supported by</p>
+        <a href="https://www.fonda.at"><img class="footer__logo" src="images/fonda.png" width="180" height="72" loading="lazy" alt="FONDA"></a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

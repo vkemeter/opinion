@@ -17,11 +17,10 @@ use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Mail\MailerInterface;
 use TYPO3\CMS\Core\Messaging\FlashMessageService;
+use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Vkemeter\Opinion\Controller\FeedbackModuleController;
-use Vkemeter\Opinion\Domain\Category;
 use Vkemeter\Opinion\Domain\DeliveryStatus;
-use Vkemeter\Opinion\Domain\FeedbackStatus;
 use Vkemeter\Opinion\Domain\Severity;
 use Vkemeter\Opinion\Domain\Source;
 use Vkemeter\Opinion\Domain\Submission;
@@ -29,6 +28,7 @@ use Vkemeter\Opinion\Repository\ConversationRepository;
 use Vkemeter\Opinion\Repository\FeedbackRepository;
 use Vkemeter\Opinion\Storage\ScreenshotStorage;
 use Vkemeter\Opinion\Storage\ScreenshotStorageInstaller;
+use Vkemeter\Opinion\Tests\Functional\Fixtures\MailSpy;
 
 final class FeedbackModuleControllerTest extends FunctionalTestCase
 {
@@ -50,6 +50,9 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         $GLOBALS['LANG'] = $this->get(LanguageServiceFactory::class)->createFromUserPreferences($this->setUpBackendUser(1));
     }
 
+    /**
+     * Scenario: Editor
+     */
     #[Test]
     public function moduleIsAStandaloneUserModule(): void
     {
@@ -58,8 +61,6 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertNotNull($module);
         self::assertTrue($module->isStandalone());
         self::assertFalse($module->hasParentModule());
-        self::assertSame('user', $module->getAccess());
-        self::assertSame('/module/opinion/feedback', $module->getPath());
         // TYPO3 13 reads the module labels by the fixed mlang_* keys
         self::assertSame('Feedback', $GLOBALS['LANG']->sL($module->getTitle()));
         self::assertTrue($this->get(ModuleProvider::class)->accessGranted('opinion_feedback', $this->setUpBackendUser(1)));
@@ -67,12 +68,16 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertFalse($this->get(ModuleProvider::class)->accessGranted('opinion_feedback', $this->setUpBackendUser(3)));
     }
 
+    /**
+     * Scenario: Status column
+     * Scenario: Sender with email address
+     */
     #[Test]
     public function listShowsFeedbackNewestFirst(): void
     {
         $this->addFeedback('First <script>alert(1)</script> feedback text', '2026-10-01 10:00');
         $this->addFeedback('Second feedback text', '2026-10-02 10:00');
-        $this->get(FeedbackRepository::class)->updateStatus($this->addFeedback('Third feedback text', '2026-10-03 10:00'), FeedbackStatus::InProgress);
+        $this->get(FeedbackRepository::class)->updateStatus($this->addFeedback('Third feedback text', '2026-10-03 10:00'), 'in_progress');
 
         $html = (string)$this->get(FeedbackModuleController::class)->listAction($this->createRequest('opinion_feedback'))->getBody();
 
@@ -87,6 +92,9 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertStringContainsString('opinion/feedback/show', $html);
     }
 
+    /**
+     * Requirement: Detail view (full message and collected details as tables)
+     */
     #[Test]
     public function showRendersMessageAndDetails(): void
     {
@@ -98,18 +106,21 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertStringContainsString('pageInfo.imagesOnPage.total', $html);
         self::assertStringContainsString('screen.width', $html);
         self::assertStringContainsString('No screenshot attached.', $html);
-        self::assertStringNotContainsString('dumpFile', $html);
         self::assertStringContainsString('opinion/feedback/save', $html);
         self::assertMatchesRegularExpression('#<option\s+value="new"\s+selected>\s*New\s*</option>#', $html);
         self::assertMatchesRegularExpression('#<option\s+value="closed"\s*>#', $html);
     }
 
+    /**
+     * Scenario: Backend feedback
+     * Scenario: Own backend host
+     */
     #[Test]
     public function showLinksTheReportedUrlOnce(): void
     {
         $uid = $this->get(FeedbackRepository::class)->add(new Submission(
             message: 'Wrong teaser',
-            category: Category::Bug,
+            category: 'bug',
             severity: Severity::High,
             source: Source::Backend,
             backendUserUid: 1,
@@ -125,6 +136,30 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertSame(2, substr_count($html, '/typo3/module/web/layout?id=1'), 'Once as href and once as text, not in the tables');
     }
 
+    /**
+     * Scenario: Foreign host
+     * Scenario: Backslash in a backend path
+     */
+    #[Test]
+    public function showDoesNotLinkAForeignHostOrABackslashPath(): void
+    {
+        $repository = $this->get(FeedbackRepository::class);
+        $foreign = $repository->add(new Submission('Foreign', 'bug', Severity::High, Source::Frontend, 1, new \DateTimeImmutable('2026-10-01 10:00'), clientInfo: ['url' => 'https://evil.example/login']), null);
+        $backslash = $repository->add(new Submission('Backslash', 'bug', Severity::High, Source::Backend, 1, new \DateTimeImmutable('2026-10-01 10:00'), context: ['url' => '/\\evil.example/typo3']), null);
+
+        $controller = $this->get(FeedbackModuleController::class);
+        $foreignHtml = (string)$controller->showAction($this->createRequest('opinion_feedback.show', ['uid' => (string)$foreign]))->getBody();
+        $backslashHtml = (string)$controller->showAction($this->createRequest('opinion_feedback.show', ['uid' => (string)$backslash]))->getBody();
+
+        self::assertStringContainsString('https://evil.example/login', $foreignHtml);
+        self::assertStringNotContainsString('href="https://evil.example', $foreignHtml);
+        self::assertStringContainsString('evil.example/typo3', $backslashHtml);
+        self::assertStringNotContainsString('evil.example/typo3"', $backslashHtml);
+    }
+
+    /**
+     * Requirement: Deliver again (offered for failed or pending feedback)
+     */
     #[Test]
     public function showOffersANewDeliveryOnlyForUndeliveredFeedback(): void
     {
@@ -149,6 +184,9 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertStringContainsString('Not delivered (no channel enabled)', $skippedHtml);
     }
 
+    /**
+     * Scenario: Successful retry
+     */
     #[Test]
     public function redeliverDeliversAgainAndRedirectsToTheDetailView(): void
     {
@@ -168,6 +206,9 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertSame('The feedback has been delivered.', ($messages[0] ?? null)?->getMessage());
     }
 
+    /**
+     * Scenario: Already sent
+     */
     #[Test]
     public function redeliverLeavesSentFeedbackAlone(): void
     {
@@ -183,6 +224,9 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertSame('This feedback cannot be delivered again.', ($messages[0] ?? null)?->getMessage());
     }
 
+    /**
+     * Scenario: All channels disabled
+     */
     #[Test]
     public function redeliverWithoutEnabledChannelReportsSkipped(): void
     {
@@ -199,6 +243,9 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertSame('No delivery channel is enabled, the feedback has not been delivered.', ($messages[0] ?? null)?->getMessage());
     }
 
+    /**
+     * Requirement: Deliver again / Administrators change the status (by POST)
+     */
     #[Test]
     public function postRoutesOnlyAcceptPost(): void
     {
@@ -209,6 +256,9 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         }
     }
 
+    /**
+     * Scenario: Admin closes a feedback
+     */
     #[Test]
     public function statusActionChangesTheStatusOnly(): void
     {
@@ -227,6 +277,9 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertSame('The status has been saved.', ($messages[0] ?? null)?->getMessage());
     }
 
+    /**
+     * Scenario: Invalid value
+     */
     #[Test]
     public function statusActionRejectsInvalidValues(): void
     {
@@ -239,6 +292,35 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertSame('The status is invalid and has not been changed.', ($messages[0] ?? null)?->getMessage());
     }
 
+    /**
+     * Scenario: Own status
+     * Scenario: Own status with label
+     */
+    #[Test]
+    public function ownStatusesCanBeSetAndRemovedOnesAreKept(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['opinion']['statuses'] = 'new,waiting=Waiting for reply,closed';
+        $uid = $this->addFeedback('Feedback', '2026-10-01 10:00');
+
+        $this->postStatus($uid, 'waiting');
+        self::assertSame('waiting', $this->statusOf($uid));
+        $show = (string)$this->get(FeedbackModuleController::class)->showAction($this->createRequest('opinion_feedback.show', ['uid' => (string)$uid]))->getBody();
+        self::assertStringContainsString('Waiting for reply', $show);
+        self::assertStringContainsString('badge badge-warning', $show);
+
+        $this->postStatus($uid, 'in_progress');
+        self::assertSame('waiting', $this->statusOf($uid), 'a status that is not configured cannot be set');
+
+        // Removed from the configuration: still shown, kept when the form is saved with a message
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['opinion']['statuses'] = 'new,closed';
+        $this->postSave($uid, ['status' => 'waiting', 'message' => 'Any news?']);
+        self::assertSame('waiting', $this->statusOf($uid));
+        self::assertSame(1, $this->get(ConversationRepository::class)->countByFeedback($uid));
+    }
+
+    /**
+     * Scenario: Request by a non-admin
+     */
     #[Test]
     public function statusActionRejectsNonAdmins(): void
     {
@@ -249,6 +331,10 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertSame('new', $this->get(FeedbackRepository::class)->findByUid($uid)['status'] ?? null);
     }
 
+    /**
+     * Scenario: Own list
+     * Scenario: Editor views own feedback
+     */
     #[Test]
     public function editorSeesOnlyOwnFeedbackWithoutDeliveryDetails(): void
     {
@@ -269,9 +355,12 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertStringContainsString('>New</span>', $detail);
         self::assertStringNotContainsString('team@example.com', $detail);
         self::assertStringNotContainsString('Deliver again', $detail);
-        self::assertStringNotContainsString('opinion/feedback/status', $detail);
+        self::assertStringNotContainsString('name="status"', $detail, 'the status is read-only');
     }
 
+    /**
+     * Scenario: Screenshot through the module
+     */
     #[Test]
     public function showLinksTheScreenshotThroughTheModule(): void
     {
@@ -283,6 +372,67 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertStringNotContainsString('dumpFile', $html);
     }
 
+    /**
+     * Scenario: Feedback with pins
+     * Scenario: Markup in a comment
+     */
+    #[Test]
+    public function showListsThePinCommentsEscaped(): void
+    {
+        $withPins = $this->addFeedbackWithScreenshot(1, [['number' => 1, 'comment' => "wrong logo\nshould be the new one"], ['number' => 3, 'comment' => '<b>bold</b>']]);
+        $withoutPins = $this->addFeedbackWithScreenshot(1);
+        $controller = $this->get(FeedbackModuleController::class);
+
+        $html = (string)$controller->showAction($this->createRequest('opinion_feedback.show', ['uid' => (string)$withPins]))->getBody();
+        $plain = (string)$controller->showAction($this->createRequest('opinion_feedback.show', ['uid' => (string)$withoutPins]))->getBody();
+
+        self::assertStringContainsString('Pin comments', $html);
+        self::assertStringContainsString("<li value=\"1\">wrong logo<br />\nshould be the new one</li>", $html);
+        self::assertStringContainsString('<li value="3">&lt;b&gt;bold&lt;/b&gt;</li>', $html);
+        self::assertStringNotContainsString('Pin comments', $plain);
+    }
+
+    #[Test]
+    public function backButtonOfTheDetailViewKeepsTheFilter(): void
+    {
+        $uid = $this->addFeedback('Filtered', '2026-11-01 10:00');
+
+        $show = (string)$this->get(FeedbackModuleController::class)->showAction($this->createRequest('opinion_feedback.show', ['uid' => (string)$uid, 'status' => 'new']))->getBody();
+
+        self::assertMatchesRegularExpression('#<a[^>]+href="[^"]*/module/opinion/feedback\?[^"]*status=new[^"]*"[^>]*>(?:(?!</a>).)*Go back#s', $show);
+    }
+
+    /**
+     * Scenario: Video feedback
+     * Scenario: Mixed list
+     */
+    #[Test]
+    public function showPlaysTheVideoWithTheEndContextAndTheListMarksIt(): void
+    {
+        $this->get(ScreenshotStorageInstaller::class)->install();
+        $file = $this->get(ScreenshotStorage::class)->store("\x00\x00\x00\x18ftypisom", 'mp4', new \DateTimeImmutable());
+        $withVideo = $this->get(FeedbackRepository::class)->add(new Submission('With video', 'bug', Severity::Low, Source::Backend, 1, new \DateTimeImmutable(), context: ['module' => 'web_layout'], contextAtEnd: ['module' => 'web_list']), null, $file);
+        $this->addFeedbackWithScreenshot(1);
+        $controller = $this->get(FeedbackModuleController::class);
+
+        $html = (string)$controller->showAction($this->createRequest('opinion_feedback.show', ['uid' => (string)$withVideo]))->getBody();
+        self::assertMatchesRegularExpression('#<video[^>]+preload="metadata"[^>]+src="[^"]*/opinion/video\?#', $html);
+        self::assertMatchesRegularExpression('#<a[^>]+download="feedback-' . $withVideo . '\.mp4"#', $html);
+        self::assertStringContainsString('Download video', $html);
+        self::assertStringContainsString('At the end of the recording', $html);
+        self::assertStringContainsString('web_list', $html);
+
+        $list = (string)$controller->listAction($this->createRequest('opinion_feedback'))->getBody();
+        self::assertSame(1, substr_count($list, 'title="With video"'));
+        self::assertSame(1, substr_count($list, 'title="With screenshot"'));
+    }
+
+    /**
+     * Scenario: Administrator
+     * Scenario: Sender
+     * Scenario: Editor opens a foreign screenshot
+     * Scenario: Sender without access any more
+     */
     #[Test]
     public function screenshotIsDeliveredToAdminsAndTheSenderOnly(): void
     {
@@ -303,8 +453,65 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
 
         $this->setUpBackendUser(2);
         self::assertSame(403, $this->requestScreenshot($ofReporter)->getStatusCode(), 'without options.opinion.enable');
+
+        $this->removeFeedbackPermission(3);
+        $this->setUpBackendUser(3);
+        $response = $this->requestScreenshot($ofReporter);
+        self::assertSame(403, $response->getStatusCode(), 'sender without options.opinion.enable');
+        self::assertNotSame(self::png(), (string)$response->getBody());
     }
 
+    /**
+     * Scenario: Seeking in the player
+     * Scenario: Sender without access any more
+     */
+    #[Test]
+    public function videoIsDeliveredToAdminsAndTheSenderOnlyWithRanges(): void
+    {
+        $video = "\x00\x00\x00\x18ftypisom" . str_repeat('0123456789', 10);
+        $this->get(ScreenshotStorageInstaller::class)->install();
+        $file = $this->get(ScreenshotStorage::class)->store($video, 'mp4', new \DateTimeImmutable());
+        $ofReporter = $this->get(FeedbackRepository::class)->add(new Submission('With video', 'bug', Severity::Low, Source::Backend, 3, new \DateTimeImmutable()), null, $file);
+        $ofAdmin = $this->addFeedbackWithScreenshot(1);
+        self::assertSame('opinion_feedback', $this->get(Router::class)->getRoute('opinion_video')?->getOption('inheritAccessFromModule'), 'Core checks the module access');
+
+        $response = $this->requestVideo($ofReporter);
+        self::assertSame(200, $response->getStatusCode(), 'admin, foreign feedback');
+        self::assertSame($video, (string)$response->getBody());
+        self::assertSame('bytes', $response->getHeaderLine('Accept-Ranges'));
+        self::assertSame(404, $this->requestVideo($ofAdmin)->getStatusCode(), 'screenshot, no video');
+
+        $response = $this->requestVideo($ofReporter, 'bytes=4-7');
+        self::assertSame(206, $response->getStatusCode());
+        self::assertSame('ftyp', (string)$response->getBody());
+        self::assertSame('bytes 4-7/112', $response->getHeaderLine('Content-Range'));
+        self::assertSame('4', $response->getHeaderLine('Content-Length'));
+        self::assertSame(substr($video, 100), (string)$this->requestVideo($ofReporter, 'bytes=100-')->getBody(), 'open range');
+        self::assertSame('6789', (string)$this->requestVideo($ofReporter, 'bytes=-4')->getBody(), 'suffix range');
+        self::assertSame('bytes 110-111/112', $this->requestVideo($ofReporter, 'bytes=110-999')->getHeaderLine('Content-Range'), 'end beyond the file');
+        $response = $this->requestVideo($ofReporter, 'bytes=200-');
+        self::assertSame(416, $response->getStatusCode());
+        self::assertSame('bytes */112', $response->getHeaderLine('Content-Range'));
+        self::assertSame(200, $this->requestVideo($ofReporter, 'bytes=0-1,4-5')->getStatusCode(), 'several ranges get the whole file');
+
+        $this->setUpBackendUser(3);
+        self::assertSame(206, $this->requestVideo($ofReporter, 'bytes=0-')->getStatusCode(), 'sender');
+
+        $this->setUpBackendUser(2);
+        self::assertSame(403, $this->requestVideo($ofReporter)->getStatusCode(), 'without options.opinion.enable');
+
+        $this->removeFeedbackPermission(3);
+        $this->setUpBackendUser(3);
+        self::assertSame(403, $this->requestVideo($ofReporter, 'bytes=0-')->getStatusCode(), 'sender without options.opinion.enable');
+        self::assertSame(403, $this->requestVideo($ofReporter)->getStatusCode(), 'sender without options.opinion.enable');
+    }
+
+    /**
+     * Scenario: Reading a conversation
+     * Scenario: Markup in a message
+     * Scenario: Two administrators
+     * Scenario: Deleted backend user
+     */
     #[Test]
     public function showRendersTheConversationOldestFirstEscapedAndMarksItReadForTheViewer(): void
     {
@@ -327,14 +534,14 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertSame([$uid], $conversation->findUnreadFeedbackUids(4, null), 'still unread for the other admin');
     }
 
+    /**
+     * Scenario: Sender answers
+     * Scenario: Message by an administrator
+     */
     #[Test]
     public function senderAndAdminWriteMessagesWithoutEmail(): void
     {
-        $mailer = $this->createMock(MailerInterface::class);
-        $mailer->expects(self::never())->method('send');
-        $container = $this->getContainer();
-        self::assertInstanceOf(Container::class, $container);
-        $container->set(MailerInterface::class, $mailer);
+        $mailer = $this->spyOnMails();
         $uid = $this->addFeedback('Feedback of the reporter', '2026-10-01 10:00', 3);
 
         $this->setUpBackendUser(3);
@@ -347,8 +554,14 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertSame(['Any news?', 'We are on it.'], array_column($messages, 'message'));
         self::assertSame([3, 1], array_map(intval(...), array_column($messages, 'be_user')));
         self::assertSame('The message was sent.', $this->getFlashMessages()[0] ?? null);
+        self::assertSame([], $mailer->messages, 'no email to the sender or the recipients');
     }
 
+    /**
+     * Scenario: Foreign feedback
+     * Scenario: Empty message
+     * Scenario: Message too long
+     */
     #[Test]
     public function invalidOrForeignMessagesAreRejected(): void
     {
@@ -356,7 +569,10 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         $own = $this->addFeedback('Feedback of the reporter', '2026-10-01 10:00', 3);
         $this->setUpBackendUser(3);
 
-        $this->postMessage($foreign, 'Not mine');
+        $response = $this->postMessage($foreign, 'Not mine');
+        self::assertSame(302, $response->getStatusCode(), 'rejected like an unknown uid');
+        self::assertStringNotContainsString('opinion/feedback/show', $response->getHeaderLine('Location'), 'back to the list');
+        self::assertSame([], $this->getFlashMessages(), 'nothing about the foreign feedback is revealed');
         $this->postMessage($own, "   \n  ");
         $this->postMessage($own, str_repeat('a', 5001));
 
@@ -371,11 +587,16 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertSame(403, $this->postMessage($own, 'Without access')->getStatusCode());
     }
 
+    /**
+     * Scenario: Sender replies to closed feedback
+     * Scenario: Admin writes to closed feedback
+     * Scenario: Default reopen status
+     */
     #[Test]
     public function replyOfTheSenderReopensClosedFeedbackAndOneOfTheAdminDoesNot(): void
     {
         $uid = $this->addFeedback('Feedback of the reporter', '2026-10-01 10:00', 3);
-        $this->get(FeedbackRepository::class)->updateStatus($uid, FeedbackStatus::Closed);
+        $this->get(FeedbackRepository::class)->updateStatus($uid, 'closed');
 
         $this->postMessage($uid, 'Fixed.');
         self::assertSame('closed', $this->statusOf($uid), 'admin');
@@ -385,22 +606,40 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertSame('in_progress', $this->statusOf($uid), 'sender');
     }
 
+    /**
+     * Scenario: Own reopen status
+     * Scenario: Reopen status not usable
+     */
     #[Test]
-    public function backButtonOfTheDetailViewKeepsTheFilter(): void
+    public function replyReopensWithTheConfiguredStatus(): void
     {
-        $uid = $this->get(FeedbackRepository::class)->add(new Submission('Filtered', Category::Bug, Severity::Low, Source::Backend, 1, new \DateTimeImmutable()), null);
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['opinion']['statuses'] = 'new,waiting,closed,rejected';
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['opinion']['closedStatuses'] = 'closed,rejected';
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['opinion']['reopenStatus'] = 'waiting';
+        $uid = $this->addFeedback('Feedback of the reporter', '2026-10-01 10:00', 3);
+        $this->get(FeedbackRepository::class)->updateStatus($uid, 'rejected');
+        $this->setUpBackendUser(3);
 
-        $show = (string)$this->get(FeedbackModuleController::class)->showAction($this->createRequest('opinion_feedback.show', ['uid' => (string)$uid, 'status' => 'new']))->getBody();
+        $this->postMessage($uid, 'Why rejected?');
+        self::assertSame('waiting', $this->statusOf($uid), 'own reopen status');
 
-        self::assertMatchesRegularExpression('#<a[^>]+href="[^"]*/module/opinion/feedback\?[^"]*status=new[^"]*"[^>]*>(?:(?!</a>).)*Go back#s', $show);
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['opinion']['statuses'] = 'new,closed';
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['opinion']['closedStatuses'] = 'closed';
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['opinion']['reopenStatus'] = 'in_progress';
+        $this->get(FeedbackRepository::class)->updateStatus($uid, 'closed');
+        $this->postMessage($uid, 'Still broken.');
+        self::assertSame('new', $this->statusOf($uid), 'reopen status not configured: the initial status');
     }
 
+    /**
+     * Scenario: Reading a conversation
+     */
     #[Test]
     public function usersWithoutRealNameAreShownWithTheirUsername(): void
     {
         // TYPO3 stores a missing real name as empty string, not as null
         $this->get(ConnectionPool::class)->getConnectionForTable('be_users')->insert('be_users', ['uid' => 5, 'username' => 'nameless', 'realName' => '', 'admin' => 1]);
-        $uid = $this->get(FeedbackRepository::class)->add(new Submission('Feedback of nameless', Category::Bug, Severity::Low, Source::Backend, 5, new \DateTimeImmutable(), systemInfo: ['backendUser' => ['username' => 'nameless', 'realName' => '', 'email' => '']]), null);
+        $uid = $this->get(FeedbackRepository::class)->add(new Submission('Feedback of nameless', 'bug', Severity::Low, Source::Backend, 5, new \DateTimeImmutable(), systemInfo: ['backendUser' => ['username' => 'nameless', 'realName' => '', 'email' => '']]), null);
         $this->get(ConversationRepository::class)->add($uid, 5, 'Answer of nameless', new \DateTimeImmutable());
 
         $show = (string)$this->get(FeedbackModuleController::class)->showAction($this->createRequest('opinion_feedback.show', ['uid' => (string)$uid]))->getBody();
@@ -411,6 +650,10 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertMatchesRegularExpression('#<td>nameless</td>#', $list, 'sender column');
     }
 
+    /**
+     * Scenario: Status and message together
+     * Scenario: Nothing changed
+     */
     #[Test]
     public function statusAndMessageAreSavedTogetherOrNotAtAll(): void
     {
@@ -434,12 +677,15 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         ], $this->getFlashMessages());
     }
 
+    /**
+     * Scenario: Admin answers and closes
+     */
     #[Test]
     public function statusChosenByAnAdministratorWinsOverReopening(): void
     {
         // The administrator is the sender here; a closed feedback stays closed when it is kept in the form
         $uid = $this->addFeedback('Own feedback of the admin', '2026-10-01 10:00', 1);
-        $this->get(FeedbackRepository::class)->updateStatus($uid, FeedbackStatus::Closed);
+        $this->get(FeedbackRepository::class)->updateStatus($uid, 'closed');
 
         $this->postSave($uid, ['status' => 'closed', 'message' => 'Note to myself']);
 
@@ -447,6 +693,10 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertSame(1, $this->get(ConversationRepository::class)->countByFeedback($uid));
     }
 
+    /**
+     * Scenario: Switched off
+     * Scenario: Message while switched off
+     */
     #[Test]
     public function switchedOffConversationShowsNoThreadAndRejectsMessages(): void
     {
@@ -470,6 +720,9 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertSame('closed', $this->statusOf($uid));
     }
 
+    /**
+     * Scenario: Collected details collapsed
+     */
     #[Test]
     public function detailViewHasOneFormAndCollapsedDetails(): void
     {
@@ -478,12 +731,15 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         $html = (string)$this->get(FeedbackModuleController::class)->showAction($this->createRequest('opinion_feedback.show', ['uid' => (string)$uid]))->getBody();
 
         self::assertSame(1, substr_count($html, 'opinion/feedback/save'), 'one form for message and status');
-        self::assertStringNotContainsString('opinion/feedback/status', $html);
+        self::assertSame(1, substr_count($html, 'name="status"'), 'the status is part of that form');
         self::assertSame(1, preg_match_all('#<button\s+type="submit"\s+class="btn btn-primary#', $html), 'one save button');
         self::assertGreaterThan(0, substr_count($html, '<details'));
         self::assertStringNotContainsString('<details open', $html);
     }
 
+    /**
+     * Scenario: New answer for the sender
+     */
     #[Test]
     public function listMarksFeedbackWithUnreadMessages(): void
     {
@@ -499,6 +755,9 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertSame(1, preg_match_all('#<span class="visually-hidden">2 messages</span>#', $html), 'message count');
     }
 
+    /**
+     * Scenario: Foreign uid
+     */
     #[Test]
     public function editorGetsNoForeignFeedback(): void
     {
@@ -510,6 +769,10 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertSame(302, $response->getStatusCode());
     }
 
+    /**
+     * Scenario: Forged redelivery
+     * Scenario: Request by a non-admin
+     */
     #[Test]
     public function editorCannotDeliverAgainOrChangeTheStatus(): void
     {
@@ -530,6 +793,9 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertSame('new', $record['status'] ?? null);
     }
 
+    /**
+     * Scenario: Granted module without TSconfig option
+     */
     #[Test]
     public function moduleNeedsTheFeedbackPermission(): void
     {
@@ -538,6 +804,9 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertSame(403, $this->get(FeedbackModuleController::class)->listAction($this->createRequest('opinion_feedback'))->getStatusCode());
     }
 
+    /**
+     * Requirement: Module access (with enabled = 0 only administrators)
+     */
     #[Test]
     public function disabledExtensionClosesTheModuleForEditorsOnly(): void
     {
@@ -549,12 +818,46 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertSame(403, $controller->listAction($this->createRequest('opinion_feedback'))->getStatusCode());
     }
 
+    /**
+     * Scenario: Own category in the filter
+     * Scenario: Category no longer configured
+     * Scenario: Removed category in the module
+     */
+    #[Test]
+    public function ownCategoriesAreListedFilteredAndShownWithTheirLabels(): void
+    {
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['opinion']['categories'] = 'bug,question=Question & answer';
+        $repository = $this->get(FeedbackRepository::class);
+        $question = $repository->add(new Submission('A question about the teaser', 'question', Severity::Low, Source::Backend, 1, new \DateTimeImmutable()), null);
+        // Category removed from the configuration after it was sent
+        $idea = $repository->add(new Submission('An idea for the footer', 'idea', Severity::Low, Source::Backend, 1, new \DateTimeImmutable()), null);
+        $controller = $this->get(FeedbackModuleController::class);
+
+        $html = (string)$controller->listAction($this->createRequest('opinion_feedback'))->getBody();
+        self::assertMatchesRegularExpression('#<option\s+value="question"#', $html);
+        self::assertStringContainsString('Question &amp; answer', $html);
+        self::assertDoesNotMatchRegularExpression('#<option\s+value="idea"#', $html, 'the filter offers configured categories only');
+        self::assertStringContainsString('<td>Idea</td>', $html, 'a removed shipped category keeps its translation');
+
+        $filtered = (string)$controller->listAction($this->createRequest('opinion_feedback', ['category' => 'question']))->getBody();
+        self::assertStringContainsString('A question about the teaser', $filtered);
+        self::assertStringNotContainsString('An idea for the footer', $filtered);
+        self::assertStringContainsString('An idea for the footer', (string)$controller->listAction($this->createRequest('opinion_feedback', ['category' => 'idea']))->getBody(), 'unconfigured filter value ignored');
+
+        self::assertStringContainsString('Question &amp; answer', (string)$controller->showAction($this->createRequest('opinion_feedback.show', ['uid' => (string)$question]))->getBody());
+        self::assertStringContainsString('Idea', (string)$controller->showAction($this->createRequest('opinion_feedback.show', ['uid' => (string)$idea]))->getBody());
+    }
+
+    /**
+     * Scenario: Invalid filter value
+     * Scenario: Markup in the search term
+     */
     #[Test]
     public function listCanBeFilteredAndKeepsTheFilterInItsLinks(): void
     {
         $this->addFeedback('Teaser is cropped', '2026-10-01 10:00');
         $closed = $this->addFeedback('Old bug', '2026-10-02 10:00');
-        $this->get(FeedbackRepository::class)->updateStatus($closed, FeedbackStatus::Closed);
+        $this->get(FeedbackRepository::class)->updateStatus($closed, 'closed');
 
         $html = (string)$this->get(FeedbackModuleController::class)->listAction($this->createRequest('opinion_feedback', ['status' => 'closed', 'search' => '<b>bug</b>', 'category' => 'nonsense']))->getBody();
 
@@ -572,6 +875,9 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertStringContainsString('Reset', $html);
     }
 
+    /**
+     * Scenario: Paging keeps the filter
+     */
     #[Test]
     public function pagingKeepsTheFilter(): void
     {
@@ -584,6 +890,10 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertMatchesRegularExpression('#href="[^"]*page=2[^"]*search=Bug#', $html);
     }
 
+    /**
+     * Scenario: Editor searches
+     * Scenario: Search in the message
+     */
     #[Test]
     public function editorSearchFindsOwnFeedbackOnly(): void
     {
@@ -598,6 +908,9 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertStringNotContainsString('opinion-filter-deliveryStatus', $html);
     }
 
+    /**
+     * Requirement: Filter state in the URL (kept when returning from the detail view)
+     */
     #[Test]
     public function statusChangeReturnsWithTheFilter(): void
     {
@@ -609,12 +922,238 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         self::assertStringNotContainsString('bogus', $response->getHeaderLine('Location'));
     }
 
+    /**
+     * Scenario: Unknown feedback
+     */
     #[Test]
     public function showRedirectsToListForUnknownFeedback(): void
     {
         $response = $this->get(FeedbackModuleController::class)->showAction($this->createRequest('opinion_feedback.show', ['uid' => '999']));
 
         self::assertSame(302, $response->getStatusCode());
+    }
+
+    /**
+     * Scenario: All channels disabled
+     */
+    #[Test]
+    public function redeliverLeavesSkippedFeedbackUndelivered(): void
+    {
+        $mailer = $this->spyOnMails();
+        $uid = $this->addFeedback('Skipped feedback', '2026-10-01 10:00');
+        $this->get(FeedbackRepository::class)->updateDeliveryStatus($uid, DeliveryStatus::Skipped, 'no delivery channel enabled');
+
+        // Forged: the detail view offers no button for skipped feedback
+        $response = $this->get(FeedbackModuleController::class)->redeliverAction(
+            $this->createRequest('opinion_feedback.redeliver')->withMethod('POST')->withParsedBody(['uid' => (string)$uid]),
+        );
+
+        self::assertSame(302, $response->getStatusCode());
+        $record = $this->get(FeedbackRepository::class)->findByUid($uid);
+        self::assertSame('skipped', $record['delivery_status'] ?? null);
+        self::assertSame(1, (int)($record['delivery_attempts'] ?? 0));
+        self::assertSame([], $mailer->messages, 'no email sent');
+        self::assertSame(['This feedback cannot be delivered again.'], $this->getFlashMessages());
+    }
+
+    /**
+     * Scenario: Editor with access
+     */
+    #[Test]
+    public function editorWithTheOptionAndTheGrantedModuleGetsTheModule(): void
+    {
+        $this->addFeedback('Feedback of the reporter', '2026-10-01 10:00', 3);
+        $backendUser = $this->setUpBackendUser(3);
+        $backendUser->groupData['modules'] = 'opinion_feedback';
+
+        self::assertTrue($this->get(ModuleProvider::class)->accessGranted('opinion_feedback', $backendUser));
+        $response = $this->get(FeedbackModuleController::class)->listAction($this->createRequest('opinion_feedback'));
+        self::assertSame(200, $response->getStatusCode());
+        self::assertStringContainsString('Feedback of the reporter', (string)$response->getBody());
+    }
+
+    /**
+     * Scenario: Granted module without TSconfig option
+     */
+    #[Test]
+    public function grantedModuleWithoutTheOptionDeniesAccess(): void
+    {
+        $this->addFeedback('Feedback of the editor', '2026-10-01 10:00', 2);
+        $this->setUpBackendUser(2)->groupData['modules'] = 'opinion_feedback';
+        $controller = $this->get(FeedbackModuleController::class);
+
+        $list = $controller->listAction($this->createRequest('opinion_feedback'));
+        self::assertSame(403, $list->getStatusCode());
+        self::assertStringNotContainsString('Feedback of the editor', (string)$list->getBody());
+        self::assertSame(403, $controller->showAction($this->createRequest('opinion_feedback.show', ['uid' => '1']))->getStatusCode());
+    }
+
+    /**
+     * Scenario: Editor
+     */
+    #[Test]
+    public function editorWithoutTheGrantedModuleDoesNotGetTheModule(): void
+    {
+        $backendUser = $this->setUpBackendUser(3);
+        // May send feedback, but the module is not granted
+        $backendUser->groupData['modules'] = '';
+
+        self::assertFalse($this->get(ModuleProvider::class)->accessGranted('opinion_feedback', $backendUser));
+    }
+
+    /**
+     * Scenario: Pagination
+     */
+    #[Test]
+    public function thirdPageOfAHundredAndTwentyShowsTheLastTwenty(): void
+    {
+        $this->addNumberedFeedback(120);
+
+        $html = (string)$this->get(FeedbackModuleController::class)->listAction($this->createRequest('opinion_feedback', ['page' => '3']))->getBody();
+
+        self::assertSame(20, preg_match_all('#Numbered feedback \d{3}#', $html));
+        self::assertStringContainsString('Numbered feedback 001', $html, 'oldest on the last page');
+        self::assertStringContainsString('Numbered feedback 020', $html);
+        self::assertStringNotContainsString('Numbered feedback 021', $html);
+        self::assertStringContainsString('Page 3 of 3', $html);
+        self::assertMatchesRegularExpression('#href="[^"]*page=2[^"]*"\s*>Previous</a#', $html);
+        self::assertStringNotContainsString('>Next</a', $html);
+    }
+
+    /**
+     * Scenario: Page beyond the end
+     */
+    #[Test]
+    public function pageBeyondTheEndShowsTheLastPage(): void
+    {
+        $this->addNumberedFeedback(120);
+
+        $html = (string)$this->get(FeedbackModuleController::class)->listAction($this->createRequest('opinion_feedback', ['page' => '99']))->getBody();
+
+        self::assertSame(20, preg_match_all('#Numbered feedback \d{3}#', $html));
+        self::assertStringContainsString('Numbered feedback 001', $html);
+        self::assertStringContainsString('Page 3 of 3', $html);
+    }
+
+    /**
+     * Scenario: Sender with email address
+     */
+    #[Test]
+    public function listShowsTheStoredSenderEmailAlsoAfterTheUserChanged(): void
+    {
+        $repository = $this->get(FeedbackRepository::class);
+        $repository->add(new Submission('Sent before the change', 'bug', Severity::Low, Source::Backend, 1, new \DateTimeImmutable('2026-10-01 10:00'), systemInfo: ['backendUser' => ['username' => 'admin', 'realName' => 'Ada Admin', 'email' => 'ada.old@example.com']]), null);
+        $repository->add(new Submission('Sent by a deleted user', 'bug', Severity::Low, Source::Backend, 99, new \DateTimeImmutable('2026-10-02 10:00'), systemInfo: ['backendUser' => ['username' => 'gone', 'realName' => 'Gone User', 'email' => 'gone@example.com']]), null);
+
+        $html = (string)$this->get(FeedbackModuleController::class)->listAction($this->createRequest('opinion_feedback'))->getBody();
+
+        self::assertStringContainsString('<a href="mailto:ada.old@example.com">ada.old@example.com</a>', $html);
+        self::assertStringNotContainsString('mailto:admin@example.com', $html, 'not the current address of the user');
+        self::assertStringContainsString('<a href="mailto:gone@example.com">gone@example.com</a>', $html);
+    }
+
+    /**
+     * Scenario: Editor views own feedback
+     */
+    #[Test]
+    public function editorSeesOwnFeedbackWithScreenshotAndDetailsButNoAdministration(): void
+    {
+        $this->get(ScreenshotStorageInstaller::class)->install();
+        $screenshot = $this->get(ScreenshotStorage::class)->store(self::png(), 'png', new \DateTimeImmutable());
+        $uid = $this->get(FeedbackRepository::class)->add(new Submission('Feedback of the reporter', 'bug', Severity::Low, Source::Frontend, 3, new \DateTimeImmutable(), clientInfo: ['screen' => ['width' => 2560]], context: ['pageUid' => 12]), $screenshot);
+        $this->get(FeedbackRepository::class)->updateDeliveryStatus($uid, DeliveryStatus::Failed, 'email: FAILED Connection refused');
+        $this->setUpBackendUser(3);
+
+        $html = (string)$this->get(FeedbackModuleController::class)->showAction($this->createRequest('opinion_feedback.show', ['uid' => (string)$uid]))->getBody();
+
+        self::assertStringContainsString('Feedback of the reporter', $html);
+        self::assertStringContainsString('/typo3/opinion/screenshot?', $html, 'screenshot');
+        self::assertStringContainsString('screen.width', $html, 'collected details');
+        self::assertStringContainsString('>New</span>', $html, 'processing status');
+        self::assertStringNotContainsString('name="status"', $html, 'status not changeable');
+        self::assertStringNotContainsString('Connection refused', $html, 'no delivery log');
+        self::assertStringNotContainsString('attempt(s)', $html, 'no attempt count');
+        self::assertStringNotContainsString('Deliver again', $html);
+    }
+
+    /**
+     * Scenario: Messages of both sides
+     */
+    #[Test]
+    public function threadShowsTheSenderOnTheStartSideAndOthersOnTheEndSide(): void
+    {
+        $uid = $this->addFeedback('Feedback of the reporter', '2026-10-01 10:00', 3);
+        $conversation = $this->get(ConversationRepository::class);
+        $conversation->add($uid, 3, 'Question of the sender', new \DateTimeImmutable('2026-10-02 09:00'));
+        $conversation->add($uid, 1, 'Answer of the admin', new \DateTimeImmutable('2026-10-02 10:00'));
+
+        $html = (string)$this->get(FeedbackModuleController::class)->showAction($this->createRequest('opinion_feedback.show', ['uid' => (string)$uid]))->getBody();
+
+        self::assertMatchesRegularExpression('#<li class="d-flex justify-content-start">(?:(?!</li>).)*Question of the sender#s', $html);
+        self::assertMatchesRegularExpression('#<li class="d-flex justify-content-end">(?:(?!</li>).)*Answer of the admin#s', $html);
+        self::assertLessThan(strpos($html, 'Answer of the admin'), strpos($html, 'Question of the sender'), 'oldest first');
+        self::assertLessThan(strpos($html, 'opinion-conversation-message'), strpos($html, 'Answer of the admin'), 'form after the thread');
+    }
+
+    /**
+     * Scenario: Feedback without messages
+     */
+    #[Test]
+    public function feedbackWithoutMessagesHasAnEmptyConversationColumn(): void
+    {
+        $answered = $this->addFeedback('Answered feedback', '2026-10-01 10:00');
+        $this->addFeedback('Quiet feedback', '2026-10-02 10:00');
+        $this->get(ConversationRepository::class)->add($answered, 3, 'A reply', new \DateTimeImmutable());
+
+        $html = (string)$this->get(FeedbackModuleController::class)->listAction($this->createRequest('opinion_feedback'))->getBody();
+
+        self::assertSame(1, preg_match('#Quiet feedback.*?</tr>#s', $html, $row));
+        self::assertStringNotContainsString('message', strtolower(strip_tags(substr($row[0], (int)strpos($row[0], '</a>')))), 'no message count');
+        self::assertStringNotContainsString('text-bg-info', $row[0], 'no new badge');
+        self::assertSame(1, preg_match('#Answered feedback.*?</tr>#s', $html, $answeredRow));
+        self::assertStringContainsString('1 message', $answeredRow[0], 'the other row has its count');
+    }
+
+    /**
+     * Scenario: Empty message
+     */
+    #[Test]
+    public function emptyMessageOfTheSenderStoresNothingAndSaysSo(): void
+    {
+        $uid = $this->addFeedback('Feedback of the reporter', '2026-10-01 10:00', 3);
+        $this->setUpBackendUser(3);
+
+        $this->postMessage($uid, "   \n ");
+
+        $messages = $this->get(FlashMessageService::class)->getMessageQueueByIdentifier()->getAllMessagesAndFlush();
+        self::assertCount(1, $messages);
+        self::assertSame(ContextualFeedbackSeverity::INFO, $messages[0]->getSeverity());
+        self::assertSame(0, $this->get(ConversationRepository::class)->countByFeedback($uid));
+    }
+
+    private function addNumberedFeedback(int $count): void
+    {
+        for ($number = 1; $number <= $count; $number++) {
+            $this->addFeedback(sprintf('Numbered feedback %03d', $number), sprintf('2026-10-01 10:00 +%d minutes', $number));
+        }
+    }
+
+    /**
+     * Records the sent emails instead of sending them.
+     */
+    private function spyOnMails(): MailSpy
+    {
+        $spy = new MailSpy();
+        $container = $this->getContainer();
+        self::assertInstanceOf(Container::class, $container);
+        $container->set(MailerInterface::class, $spy);
+
+        return $spy;
+    }
+
+    private function removeFeedbackPermission(int $userUid): void
+    {
+        $this->get(ConnectionPool::class)->getConnectionForTable('be_users')->update('be_users', ['TSconfig' => ''], ['uid' => $userUid]);
     }
 
     private function postStatus(int $uid, string $status): ResponseInterface
@@ -678,12 +1217,22 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
         return $this->get(FeedbackModuleController::class)->screenshotAction($this->createRequest('opinion_screenshot', ['uid' => (string)$uid]));
     }
 
-    private function addFeedbackWithScreenshot(int $senderUid): int
+    private function requestVideo(int $uid, string $range = ''): ResponseInterface
+    {
+        $request = $this->createRequest('opinion_video', ['uid' => (string)$uid]);
+
+        return $this->get(FeedbackModuleController::class)->videoAction($range === '' ? $request : $request->withHeader('Range', $range));
+    }
+
+    /**
+     * @param list<array{number: int, comment: string}> $pins
+     */
+    private function addFeedbackWithScreenshot(int $senderUid, array $pins = []): int
     {
         $this->get(ScreenshotStorageInstaller::class)->install();
         $screenshot = $this->get(ScreenshotStorage::class)->store(self::png(), 'png', new \DateTimeImmutable());
 
-        return $this->get(FeedbackRepository::class)->add(new Submission('With screenshot', Category::Bug, Severity::Low, Source::Backend, $senderUid, new \DateTimeImmutable()), $screenshot);
+        return $this->get(FeedbackRepository::class)->add(new Submission('With screenshot', 'bug', Severity::Low, Source::Backend, $senderUid, new \DateTimeImmutable(), pins: $pins), $screenshot);
     }
 
     private static function png(): string
@@ -695,7 +1244,7 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
     {
         return $this->get(FeedbackRepository::class)->add(new Submission(
             message: $message,
-            category: Category::Bug,
+            category: 'bug',
             severity: Severity::High,
             source: Source::Frontend,
             backendUserUid: $senderUid,

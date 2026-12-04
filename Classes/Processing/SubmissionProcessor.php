@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Vkemeter\Opinion\Processing;
 
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use TYPO3\CMS\Core\Log\Channel;
@@ -32,27 +33,31 @@ final readonly class SubmissionProcessor
         private iterable $deliveryChannels,
         #[Channel('opinion')]
         private LoggerInterface $logger,
+        private ClockInterface $clock,
     ) {}
 
     /**
-     * @throws \Vkemeter\Opinion\Exception\ScreenshotStorageException when the screenshot cannot be stored
+     * @throws \Vkemeter\Opinion\Exception\ScreenshotStorageException when the screenshot or video cannot be stored
      */
     public function process(Submission $submission, OpinionConfiguration $configuration): ProcessingResult
     {
         $screenshot = $submission->screenshot !== null
             ? $this->screenshotStorage->store($submission->screenshot->content, $submission->screenshot->type->getFileExtension(), $submission->createdAt)
             : null;
+        $video = $submission->video !== null
+            ? $this->screenshotStorage->store($submission->video->content, $submission->video->type->getFileExtension(), $submission->createdAt)
+            : null;
 
         try {
-            $feedbackUid = $this->feedbackRepository->add($submission, $screenshot);
+            $feedbackUid = $this->feedbackRepository->add($submission, $screenshot, $video);
         } catch (\Throwable $exception) {
-            if ($screenshot instanceof File) {
-                $this->screenshotStorage->delete($screenshot);
+            foreach (array_filter([$screenshot, $video]) as $file) {
+                $this->screenshotStorage->delete($file);
             }
             throw $exception;
         }
 
-        return $this->deliverStored($feedbackUid, $submission, $screenshot, $configuration);
+        return $this->deliverStored($feedbackUid, $submission->withStoredFeedback($feedbackUid, $video), $screenshot, $configuration);
     }
 
     /**
@@ -81,7 +86,7 @@ final readonly class SubmissionProcessor
             $results,
         ));
         if ($previousLog !== null) {
-            $log = ltrim($previousLog . "\n" . sprintf('[%s] ', date('Y-m-d H:i')) . $log);
+            $log = ltrim($previousLog . "\n" . sprintf('[%s] ', $this->clock->now()->format('Y-m-d H:i')) . $log);
         }
         try {
             $this->feedbackRepository->updateDeliveryStatus($feedbackUid, $status, $log);

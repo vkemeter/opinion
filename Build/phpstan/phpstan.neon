@@ -10,3 +10,6 @@ parameters:
         - ../../Configuration/
         - ../../Tests/
         - ../../ext_localconf.php
+    typo3:
+        requestGetAttributeMapping:
+            route: TYPO3\CMS\Backend\Routing\Route|null
