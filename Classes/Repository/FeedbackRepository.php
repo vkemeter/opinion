@@ -289,6 +289,26 @@ final readonly class FeedbackRepository
     }
 
     /**
+     * Files referenced by any feedback record, as keys.
+     *
+     * @return array<int, true>
+     */
+    public function findReferencedCaptureFileUids(): array
+    {
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable('sys_file_reference');
+        $queryBuilder->getRestrictions()->removeAll();
+        $uids = $queryBuilder
+            ->select('uid_local')
+            ->distinct()
+            ->from('sys_file_reference')
+            ->where($queryBuilder->expr()->eq('tablenames', $queryBuilder->createNamedParameter(self::TABLE)))
+            ->executeQuery()
+            ->fetchFirstColumn();
+
+        return array_fill_keys(array_map(intval(...), $uids), true);
+    }
+
+    /**
      * The list query without select, shared by countAll() and findPage() so total and page agree.
      */
     private function createListQuery(?int $senderUid, ?FeedbackFilter $filter): QueryBuilder

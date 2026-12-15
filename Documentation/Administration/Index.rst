@@ -191,6 +191,16 @@ screenshot and video files, conversation messages and read state.
 `closed`), and is combined with the age. An unknown
 status or a negative `--days` stops the command before anything is deleted.
 
+Every run also deletes captures that belong to no feedback record, for
+example files left behind when a database was reset to an older state, and
+the thumbnails made from them. `--days` and `--status` do not apply to them,
+but a file is only deleted when it is older than one hour, so a submission
+that is storing its files right now is never touched. The summary says how
+many of the deleted files belonged to no feedback. Month and year folders of
+the storage that are empty afterwards are deleted as well; the storage keeps
+its root and its processing folder, and new feedback creates missing folders
+again.
+
 The command exits with a non-zero code when a record or file could not be
 deleted.
 

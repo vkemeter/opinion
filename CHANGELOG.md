@@ -17,6 +17,10 @@
   later is not used for older feedback. Run the database compare (new column
   `delivery_channels`). Failed feedback stored before this version has no
   channel status; its next attempt runs every enabled channel once.
+- `opinion:cleanup` also deletes screenshots and videos that belong to no
+  feedback record (older than one hour), for example files left behind after
+  the database was reset, and removes month and year folders of the storage
+  that it left empty. Thumbnails of deleted captures go with them.
 - The delivery log in the detail view keeps its line breaks again: each
   channel and each attempt is on its own line.
 

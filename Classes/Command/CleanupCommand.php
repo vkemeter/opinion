@@ -65,13 +65,14 @@ final class CleanupCommand extends Command
         }
 
         $io->success(sprintf(
-            '%s %d feedback record(s), %d file(s) and %d message(s) %s%s.',
+            '%s %d feedback record(s), %d file(s) and %d message(s) %s%s.%s',
             $dryRun ? 'Would delete' : 'Deleted',
             $result->records,
             $result->files,
             $result->messages,
             $createdBefore === null ? 'regardless of age' : 'created before ' . $createdBefore->format('Y-m-d H:i'),
             $statuses !== [] ? ' with status ' . implode(', ', $statuses) : '',
+            $result->orphanedFiles > 0 ? sprintf(' %d of the files belonged to no feedback.', $result->orphanedFiles) : '',
         ));
 
         return $result->errors === [] ? Command::SUCCESS : Command::FAILURE;

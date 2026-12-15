@@ -94,6 +94,65 @@ final readonly class ScreenshotStorage
             ->withHeader('Content-Range', sprintf('bytes %d-%d/%d', $start, $end, $size));
     }
 
+    /**
+     * Deletes the files below the storage root that $isOrphan accepts, then every folder left empty,
+     * depth first. Root, processing folder and hidden files stay.
+     *
+     * @param \Closure(File): bool $isOrphan
+     * @return array{files: int, errors: list<string>} files: deleted, or found in a dry run
+     */
+    public function deleteOrphans(\Closure $isOrphan, bool $dryRun): array
+    {
+        $storage = $this->resolver->findStorage();
+        if ($storage === null) {
+            return ['files' => 0, 'errors' => []];
+        }
+
+        return $this->asSystem($storage, function () use ($storage, $isOrphan, $dryRun): array {
+            $result = ['files' => 0, 'errors' => []];
+            foreach ($storage->getRootLevelFolder(false)->getSubfolders() as $folder) {
+                if (!$storage->isProcessingFolder($folder)) {
+                    $this->deleteOrphansIn($folder, $isOrphan, $dryRun, $result);
+                }
+            }
+
+            return $result;
+        });
+    }
+
+    /**
+     * @param \Closure(File): bool $isOrphan
+     * @param array{files: int, errors: list<string>} $result
+     */
+    private function deleteOrphansIn(Folder $folder, \Closure $isOrphan, bool $dryRun, array &$result): void
+    {
+        foreach ($folder->getSubfolders() as $subfolder) {
+            $this->deleteOrphansIn($subfolder, $isOrphan, $dryRun, $result);
+        }
+        // Listing the folder indexes files that have no index entry, e.g. after a database reset
+        foreach ($folder->getFiles() as $file) {
+            if (!$isOrphan($file)) {
+                continue;
+            }
+            try {
+                if (!$dryRun) {
+                    $folder->getStorage()->deleteFile($file);
+                }
+                $result['files']++;
+            } catch (\Throwable $exception) {
+                $result['errors'][] = sprintf('File %s: %s', $file->getIdentifier(), $exception->getMessage());
+            }
+        }
+        // Hidden files count as well, so a folder is only deleted when it is really empty
+        if (!$dryRun && $folder->getFiles(0, 0, Folder::FILTER_MODE_NO_FILTERS) === [] && $folder->getSubfolders(0, 0, Folder::FILTER_MODE_NO_FILTERS) === []) {
+            try {
+                $folder->getStorage()->deleteFolder($folder);
+            } catch (\Throwable $exception) {
+                $result['errors'][] = sprintf('Folder %s: %s', $folder->getIdentifier(), $exception->getMessage());
+            }
+        }
+    }
+
     public function isAvailable(): bool
     {
         $storage = $this->resolver->findStorage();
