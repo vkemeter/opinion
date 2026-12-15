@@ -12,7 +12,8 @@ What does it do?
 Opinion adds a feedback dialog to the TYPO3 frontend and backend. Editors who
 notice a problem — a cropped image, a typo, a broken layout, an idea — describe
 it right where they see it. The extension attaches what the team needs to
-reproduce it, stores the feedback and sends it by email.
+reproduce it, stores the feedback and sends it by email and, when switched on,
+to Slack.
 
 ..  figure:: /Images/FeedbackDialog.png
     :alt: The feedback dialog with message, category, severity and a screenshot
@@ -41,9 +42,14 @@ Features
 *   **Collected details** about browser, server and the current page or
     backend module, each of which an administrator can switch off.
 *   **Stored first, delivered second:** every submission is saved as a record;
-    a failing mail transport never loses feedback.
+    a failing mail transport never loses feedback. Each delivery channel keeps
+    its own delivery status, and a new attempt runs only the channels that
+    failed.
 *   **Email delivery** to configurable recipients, the sender as reply-to,
     the screenshot inline and attached, a video as a link to the detail view.
+*   **Slack delivery** (optional, off by default) to an incoming webhook:
+    summary, message, sender and a link to the detail view, never screenshots
+    or videos. Mentions in the feedback text notify nobody.
 *   **Module "Feedback"** with search, filters, a list and a detail view, and a
     configurable processing status (by default *New*, *In progress*,
     *Closed*). Administrators see all
