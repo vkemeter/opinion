@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+- Slack delivery channel: with the new settings `slackEnabled` and
+  `slackWebhookUrl` (tab *Slack*), every feedback is also posted to a Slack
+  incoming webhook. The
+  message has category, severity, the message, the sender's name, the
+  reported URL and a link to the detail view; screenshots, videos and the
+  sender's email address are never sent. Feedback text is escaped, so it
+  cannot notify a channel or create links. The URL never appears in a log.
+  Off by default, which keeps the email-only behaviour.
+- Delivery status per channel: each feedback records whether every channel
+  succeeded, and the detail view lists them. *Deliver again* and
+  `opinion:redeliver` run only the channels that have not delivered yet, so a
+  failed Slack post never sends the email a second time. A channel enabled
+  later is not used for older feedback. Run the database compare (new column
+  `delivery_channels`). Failed feedback stored before this version has no
+  channel status; its next attempt runs every enabled channel once.
+- The delivery log in the detail view keeps its line breaks again: each
+  channel and each attempt is on its own line.
+
 ## 2.3.1 – 2026-11-28
 
 - The browser test of the pin size no longer depends on the size of the tab

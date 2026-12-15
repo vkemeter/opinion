@@ -15,14 +15,13 @@ use Vkemeter\Opinion\Configuration\OpinionConfiguration;
 use Vkemeter\Opinion\Domain\Submission;
 use Vkemeter\Opinion\Formatting\ConfiguredLabels;
 use Vkemeter\Opinion\Formatting\DataFlattener;
+use Vkemeter\Opinion\Formatting\FeedbackSummary;
 use Vkemeter\Opinion\Link\LinkableHosts;
 use Vkemeter\Opinion\Link\ReportedUrl;
 use Vkemeter\Opinion\Storage\ScreenshotStorage;
 
 final readonly class EmailDeliveryChannel implements DeliveryChannelInterface
 {
-    private const int SUBJECT_MESSAGE_LENGTH = 60;
-
     public function __construct(
         private MailerInterface $mailer,
         private DataFlattener $dataFlattener,
@@ -115,11 +114,6 @@ final readonly class EmailDeliveryChannel implements DeliveryChannelInterface
      */
     public function buildSubject(Submission $submission, OpinionConfiguration $configuration, string $categoryLabel): string
     {
-        $message = trim((string)preg_replace('/\s+/u', ' ', $submission->message));
-        if (mb_strlen($message) > self::SUBJECT_MESSAGE_LENGTH) {
-            $message = rtrim(mb_substr($message, 0, self::SUBJECT_MESSAGE_LENGTH)) . '…';
-        }
-
-        return ltrim(sprintf('%s [%s/%s] %s', $configuration->subjectPrefix, $categoryLabel, $submission->severity->value, $message));
+        return ltrim($configuration->subjectPrefix . ' ' . FeedbackSummary::of($submission, $categoryLabel));
     }
 }

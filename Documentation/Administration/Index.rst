@@ -39,13 +39,14 @@ Search and filter
 Detail view
     The full message and the screenshot (click to open it in full size) or
     the video with a download link side by side, below them the status, for
-    administrators the delivery status,
+    administrators the delivery status, the status of each delivery channel,
     the number of delivery attempts and the log. Then the conversation with
     the form to save, and the collected details as sections that are
     collapsed until you click them; for a video the context at the end of
     the recording is one of them (*At the end of the recording*) when it
     differs from the start. For feedback that is *Failed* or *Pending*, the button
-    :guilabel:`Deliver again` starts a new delivery attempt right away; it
+    :guilabel:`Deliver again` starts a new delivery attempt right away through
+    the channels that have not delivered yet; it
     ignores :confval:`extconf-redelivermaxattempts`. The result is shown as a
     message and appended to the log.
 
@@ -97,6 +98,17 @@ Delivery status
     :confval:`extconf-disableddeliverychannels`).
     *Not delivered* feedback is never delivered again.
 
+Delivery status per channel
+    Each feedback also keeps the status of every channel it was delivered
+    through, for example *email* sent and *slack* failed; the detail view
+    lists them. A new attempt runs only the channels that have not delivered
+    yet, so a failed Slack post never sends the email a second time. The
+    channels of a feedback are fixed at its first delivery: a channel enabled
+    or configured later is not used for older feedback, and a channel of the
+    feedback that is disabled or removed later counts as *Not delivered* for
+    that channel. Feedback stored before channel statuses existed has none;
+    its next attempt runs every enabled channel once, as before.
+
 ..  _administration-redeliver:
 
 Deliver feedback again
@@ -104,8 +116,8 @@ Deliver feedback again
 
 A feedback stays *Failed* or *Pending* when its delivery did not succeed,
 for example while the mail server was down. The console command
-`opinion:redeliver` delivers these records again, oldest first, through all
-enabled delivery channels.
+`opinion:redeliver` delivers these records again, oldest first, through the
+channels that have not delivered yet.
 
 ..  code-block:: bash
 

@@ -83,8 +83,10 @@ final readonly class FeedbackRepository
 
     /**
      * Stores the result of a delivery attempt and counts the attempt.
+     *
+     * @param array<string, string>|null $channels delivery status per channel identifier; null keeps the stored one
      */
-    public function updateDeliveryStatus(int $uid, DeliveryStatus $status, string $log): void
+    public function updateDeliveryStatus(int $uid, DeliveryStatus $status, string $log, ?array $channels = null): void
     {
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable(self::TABLE);
         $queryBuilder
@@ -93,8 +95,38 @@ final readonly class FeedbackRepository
             ->set('delivery_log', $log)
             ->set('tstamp', time())
             ->set('delivery_attempts', $queryBuilder->quoteIdentifier('delivery_attempts') . ' + 1', false)
-            ->where($queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)))
-            ->executeStatement();
+            ->where($queryBuilder->expr()->eq('uid', $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT)));
+        if ($channels !== null) {
+            $queryBuilder->set('delivery_channels', json_encode($channels, JSON_THROW_ON_ERROR));
+        }
+        $queryBuilder->executeStatement();
+    }
+
+    /**
+     * The delivery status per channel of a record, null when no delivery has finished yet
+     * or the record was stored before channel statuses existed.
+     *
+     * @param array<string, mixed> $record
+     * @return array<string, DeliveryStatus>|null
+     */
+    public static function deliveryChannelsOf(array $record): ?array
+    {
+        $json = $record['delivery_channels'] ?? null;
+        $decoded = is_string($json) && $json !== '' ? json_decode($json, true) : null;
+        if (!is_array($decoded)) {
+            return null;
+        }
+        $channels = [];
+        foreach ($decoded as $identifier => $status) {
+            $status = is_string($status) ? DeliveryStatus::tryFrom($status) : null;
+            if (is_string($identifier) && $status !== null) {
+                $channels[$identifier] = $status;
+            }
+        }
+        // MySQL stores JSON keys in its own order
+        ksort($channels);
+
+        return $channels;
     }
 
     /**

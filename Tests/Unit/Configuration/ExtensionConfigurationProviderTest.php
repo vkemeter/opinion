@@ -174,8 +174,26 @@ final class ExtensionConfigurationProviderTest extends UnitTestCase
     #[Test]
     public function getConfigurationReadsDisabledDeliveryChannels(): void
     {
-        self::assertSame(['email', 'jira'], $this->createSubject(['disabledDeliveryChannels' => ' email , jira,'])->getConfiguration()->disabledDeliveryChannels);
-        self::assertSame([], $this->createSubject([])->getConfiguration()->disabledDeliveryChannels);
+        $url = ['slackEnabled' => '1', 'slackWebhookUrl' => 'https://hooks.slack.com/services/T0/B0/x'];
+        self::assertSame(['email', 'jira'], $this->createSubject(['disabledDeliveryChannels' => ' email , jira,', ...$url])->getConfiguration()->disabledDeliveryChannels);
+        self::assertSame([], $this->createSubject($url)->getConfiguration()->disabledDeliveryChannels);
+    }
+
+    /**
+     * Requirement: Slack switch
+     */
+    #[Test]
+    public function slackChannelRunsOnlyWhenSwitchedOn(): void
+    {
+        $url = 'https://hooks.slack.com/services/T0/B0/x';
+        self::assertSame(['slack'], $this->createSubject([])->getConfiguration()->disabledDeliveryChannels);
+        self::assertSame(['slack'], $this->createSubject(['slackEnabled' => '0', 'slackWebhookUrl' => $url])->getConfiguration()->disabledDeliveryChannels);
+        self::assertSame(['email', 'slack'], $this->createSubject(['disabledDeliveryChannels' => 'email'])->getConfiguration()->disabledDeliveryChannels);
+        self::assertSame([], $this->createSubject(['slackEnabled' => '1'])->getConfiguration()->disabledDeliveryChannels, 'switched on without URL: the channel runs and fails');
+
+        $configured = $this->createSubject(['slackEnabled' => '1', 'disabledDeliveryChannels' => 'slack', 'slackWebhookUrl' => ' https://hooks.slack.com/services/T0/B0/x '])->getConfiguration();
+        self::assertSame(['slack'], $configured->disabledDeliveryChannels);
+        self::assertSame('https://hooks.slack.com/services/T0/B0/x', $configured->slackWebhookUrl);
     }
 
     /**

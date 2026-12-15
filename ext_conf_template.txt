@@ -37,6 +37,14 @@ redeliverMaxAttempts = 5
 # cat=storage; type=int+; label=opinion.messages:extconf.retentionDays
 retentionDays = 180
 
+# customcategory=slack=opinion.messages:extconf.category.slack
+
+# cat=slack; type=boolean; label=opinion.messages:extconf.slackEnabled
+slackEnabled = 0
+
+# cat=slack; type=string; label=opinion.messages:extconf.slackWebhookUrl
+slackWebhookUrl =
+
 # customcategory=video=opinion.messages:extconf.category.video
 
 # cat=video; type=boolean; label=opinion.messages:extconf.videoEnabled

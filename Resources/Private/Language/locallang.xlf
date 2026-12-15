@@ -106,6 +106,9 @@
             <trans-unit id="tx_opinion_feedback.delivery_status">
                 <source>Delivery status</source>
             </trans-unit>
+            <trans-unit id="tx_opinion_feedback.delivery_channels">
+                <source>Delivery status per channel</source>
+            </trans-unit>
             <trans-unit id="tx_opinion_feedback.delivery_log">
                 <source>Delivery log</source>
             </trans-unit>
@@ -556,6 +559,15 @@
             <trans-unit id="module.show.noScreenshot">
                 <source>No screenshot attached.</source>
             </trans-unit>
+            <trans-unit id="extconf.category.slack">
+                <source>Slack</source>
+            </trans-unit>
+            <trans-unit id="extconf.slackEnabled">
+                <source>Enable Slack: every feedback is also posted to the Slack webhook URL, without screenshot or video. The message text, the sender's name and the reported URL leave the installation.</source>
+            </trans-unit>
+            <trans-unit id="extconf.slackWebhookUrl">
+                <source>Slack webhook URL: incoming webhook (https://hooks.slack.com/services/…) that receives the messages. Treat it as a secret.</source>
+            </trans-unit>
             <trans-unit id="extconf.category.email">
                 <source>Email</source>
             </trans-unit>
@@ -828,6 +840,21 @@
             </trans-unit>
             <trans-unit id="pageFeedback.show">
                 <source>Show feedback</source>
+            </trans-unit>
+            <trans-unit id="slack.sender">
+                <source>From: {name}</source>
+            </trans-unit>
+            <trans-unit id="slack.screenshot">
+                <source>Screenshot in the backend</source>
+            </trans-unit>
+            <trans-unit id="slack.video">
+                <source>Video in the backend</source>
+            </trans-unit>
+            <trans-unit id="slack.pins">
+                <source>{count, plural, one {# pin} other {# pins}}</source>
+            </trans-unit>
+            <trans-unit id="slack.open">
+                <source>Open in the backend</source>
             </trans-unit>
         </body>
     </file>

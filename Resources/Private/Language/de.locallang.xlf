@@ -140,6 +140,10 @@
                 <source>Delivery status</source>
                 <target>Zustellstatus</target>
             </trans-unit>
+            <trans-unit id="tx_opinion_feedback.delivery_channels">
+                <source>Delivery status per channel</source>
+                <target>Zustellstatus pro Kanal</target>
+            </trans-unit>
             <trans-unit id="tx_opinion_feedback.delivery_log">
                 <source>Delivery log</source>
                 <target>Zustellprotokoll</target>
@@ -740,6 +744,18 @@
                 <source>No screenshot attached.</source>
                 <target>Kein Screenshot angehängt.</target>
             </trans-unit>
+            <trans-unit id="extconf.category.slack">
+                <source>Slack</source>
+                <target>Slack</target>
+            </trans-unit>
+            <trans-unit id="extconf.slackEnabled">
+                <source>Enable Slack: every feedback is also posted to the Slack webhook URL, without screenshot or video. The message text, the sender's name and the reported URL leave the installation.</source>
+                <target>Slack aktivieren: Jedes Feedback geht zusätzlich als Nachricht an die Slack-Webhook-URL, ohne Screenshot und Video. Nachrichtentext, Name des Absenders und gemeldete URL verlassen dabei die Installation.</target>
+            </trans-unit>
+            <trans-unit id="extconf.slackWebhookUrl">
+                <source>Slack webhook URL: incoming webhook (https://hooks.slack.com/services/…) that receives the messages. Treat it as a secret.</source>
+                <target>Slack-Webhook-URL: Incoming Webhook (https://hooks.slack.com/services/…), an den die Nachrichten gehen. Wie ein Passwort behandeln.</target>
+            </trans-unit>
             <trans-unit id="extconf.category.email">
                 <source>Email</source>
                 <target>E-Mail</target>
@@ -1103,6 +1119,26 @@
             <trans-unit id="pageFeedback.show">
                 <source>Show feedback</source>
                 <target>Feedback anzeigen</target>
+            </trans-unit>
+            <trans-unit id="slack.sender">
+                <source>From: {name}</source>
+                <target>Von: {name}</target>
+            </trans-unit>
+            <trans-unit id="slack.screenshot">
+                <source>Screenshot in the backend</source>
+                <target>Screenshot im Backend</target>
+            </trans-unit>
+            <trans-unit id="slack.video">
+                <source>Video in the backend</source>
+                <target>Video im Backend</target>
+            </trans-unit>
+            <trans-unit id="slack.pins">
+                <source>{count, plural, one {# pin} other {# pins}}</source>
+                <target>{count, plural, one {# Pin} other {# Pins}}</target>
+            </trans-unit>
+            <trans-unit id="slack.open">
+                <source>Open in the backend</source>
+                <target>Im Backend öffnen</target>
             </trans-unit>
         </body>
     </file>

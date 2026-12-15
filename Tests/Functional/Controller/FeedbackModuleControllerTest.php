@@ -183,6 +183,45 @@ final class FeedbackModuleControllerTest extends FunctionalTestCase
     }
 
     /**
+     * Scenario: Channel statuses
+     * Scenario: Feedback without channel status
+     */
+    #[Test]
+    public function showListsTheChannelStatusesWhenTheyExist(): void
+    {
+        $withChannels = $this->addFeedback('Partly delivered', '2026-10-01 10:00');
+        $this->get(FeedbackRepository::class)->updateDeliveryStatus($withChannels, DeliveryStatus::Failed, 'slack: FAILED HTTP 404', ['email' => 'sent', 'slack' => 'failed']);
+        $legacy = $this->addFeedback('Legacy feedback', '2026-10-01 10:00');
+        $this->get(FeedbackRepository::class)->updateDeliveryStatus($legacy, DeliveryStatus::Failed, 'email: FAILED Connection refused');
+
+        $controller = $this->get(FeedbackModuleController::class);
+        $html = (string)$controller->showAction($this->createRequest('opinion_feedback.show', ['uid' => (string)$withChannels]))->getBody();
+        $legacyHtml = (string)$controller->showAction($this->createRequest('opinion_feedback.show', ['uid' => (string)$legacy]))->getBody();
+
+        self::assertMatchesRegularExpression('#<code>email</code>\s*<span class="badge badge-success">#', $html);
+        self::assertMatchesRegularExpression('#<code>slack</code>\s*<span class="badge badge-danger">#', $html);
+        self::assertStringNotContainsString('<code>email</code>', $legacyHtml);
+    }
+
+    /**
+     * Scenario: Only the failed channel
+     */
+    #[Test]
+    public function redeliverRunsOnlyTheChannelsNotDeliveredYet(): void
+    {
+        $uid = $this->addFeedback('Partly delivered', '2026-10-01 10:00');
+        $this->get(FeedbackRepository::class)->updateDeliveryStatus($uid, DeliveryStatus::Failed, 'email: OK sent', ['email' => 'sent', 'jira' => 'failed']);
+
+        $this->get(FeedbackModuleController::class)->redeliverAction(
+            $this->createRequest('opinion_feedback.redeliver')->withMethod('POST')->withParsedBody(['uid' => (string)$uid]),
+        );
+
+        $record = $this->get(FeedbackRepository::class)->findByUid($uid);
+        self::assertSame(1, substr_count((string)($record['delivery_log'] ?? ''), 'email: OK'), 'no second email');
+        self::assertSame(['email' => DeliveryStatus::Sent, 'jira' => DeliveryStatus::Skipped], FeedbackRepository::deliveryChannelsOf($record ?? []));
+    }
+
+    /**
      * Scenario: Successful retry
      */
     #[Test]

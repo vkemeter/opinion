@@ -166,6 +166,7 @@ final readonly class FeedbackModuleController
             // Passed through the forms, so the way back to the list keeps the filter
             'filterParameters' => $filterParameters,
             'canRedeliver' => $this->isAdmin() && $this->redeliverer->isUndelivered($record),
+            'deliveryChannels' => array_map(static fn(DeliveryStatus $status): string => $status->value, FeedbackRepository::deliveryChannelsOf($record) ?? []),
             // A status that is no longer configured stays selectable as the current one, so saving a message keeps it
             'statuses' => array_values(array_unique([...$this->configurationProvider->getConfiguration()->statusValues(), (string)$record['status']])),
             'reportedUrl' => ReportedUrl::fromDetails($clientInfo, $context, $this->linkableHosts->forRequest($request), true),

@@ -183,6 +183,24 @@ final class FeedbackRepositoryTest extends FunctionalTestCase
     }
 
     /**
+     * Requirement: Delivery status per channel
+     */
+    #[Test]
+    public function updateDeliveryStatusWritesTheChannelStatuses(): void
+    {
+        $repository = $this->get(FeedbackRepository::class);
+        $uid = $repository->add($this->createSubmission(), null);
+        self::assertNull(FeedbackRepository::deliveryChannelsOf($repository->findByUid($uid) ?? []));
+
+        $repository->updateDeliveryStatus($uid, DeliveryStatus::Failed, 'log', ['email' => 'sent', 'slack' => 'failed']);
+        $expected = ['email' => DeliveryStatus::Sent, 'slack' => DeliveryStatus::Failed];
+        self::assertSame($expected, FeedbackRepository::deliveryChannelsOf($repository->findByUid($uid) ?? []));
+
+        $repository->updateDeliveryStatus($uid, DeliveryStatus::Failed, 'log');
+        self::assertSame($expected, FeedbackRepository::deliveryChannelsOf($repository->findByUid($uid) ?? []), 'null keeps the stored channel statuses');
+    }
+
+    /**
      * Scenario: Attempt limit
      * Scenario: Young record
      */

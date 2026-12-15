@@ -27,6 +27,7 @@ use Vkemeter\Opinion\Domain\Video;
 use Vkemeter\Opinion\Domain\VideoType;
 use Vkemeter\Opinion\Exception\ScreenshotStorageException;
 use Vkemeter\Opinion\Factory\StoredSubmissionFactory;
+use Vkemeter\Opinion\Processing\ProcessingResult;
 use Vkemeter\Opinion\Processing\SubmissionProcessor;
 use Vkemeter\Opinion\Repository\FeedbackRepository;
 use Vkemeter\Opinion\Storage\ScreenshotStorage;
@@ -182,6 +183,97 @@ final class SubmissionProcessorTest extends FunctionalTestCase
     }
 
     /**
+     * Requirement: Delivery status per channel
+     * Scenario: Email sent, Slack failed
+     * Scenario: Successful retry of one channel
+     * Scenario: Retry runs only the failed channel
+     */
+    #[Test]
+    public function retryRunsOnlyTheChannelsNotDeliveredYet(): void
+    {
+        $runs = ['email' => 0, 'slack' => 0];
+        $email = $this->createChannel('email', static function () use (&$runs): DeliveryResult {
+            $runs['email']++;
+            return DeliveryResult::success('email');
+        });
+        // Fails on the first attempt only
+        $slack = $this->createChannel('slack', static function () use (&$runs): DeliveryResult {
+            $runs['slack']++;
+            return $runs['slack'] > 1 ? DeliveryResult::success('slack') : DeliveryResult::failure('slack', 'HTTP 500');
+        });
+        $processor = $this->createProcessor([$email, $slack]);
+
+        $first = $processor->process($this->createSubmission(), $this->configuration());
+        self::assertSame(DeliveryStatus::Failed, $first->status);
+        self::assertSame(['email' => DeliveryStatus::Sent, 'slack' => DeliveryStatus::Failed], $this->channelsOf($first->feedbackUid));
+
+        $retry = $this->deliverAgain($processor, $first->feedbackUid, $this->configuration());
+
+        self::assertSame(DeliveryStatus::Sent, $retry->status);
+        self::assertSame(['email' => 1, 'slack' => 2], $runs);
+        self::assertSame(['email' => DeliveryStatus::Sent, 'slack' => DeliveryStatus::Sent], $this->channelsOf($first->feedbackUid));
+    }
+
+    /**
+     * Scenario: Channel disabled after a failure
+     */
+    #[Test]
+    public function channelDisabledAfterAFailureIsSkipped(): void
+    {
+        $email = $this->createChannel('email', static fn(): DeliveryResult => DeliveryResult::success('email'));
+        $slack = $this->createChannel('slack', static fn(): DeliveryResult => DeliveryResult::failure('slack', 'HTTP 500'));
+        $processor = $this->createProcessor([$email, $slack]);
+        $uid = $processor->process($this->createSubmission(), $this->configuration())->feedbackUid;
+
+        $retry = $this->deliverAgain($processor, $uid, $this->configuration(['slack']));
+
+        self::assertSame(DeliveryStatus::Sent, $retry->status);
+        self::assertSame([], $retry->deliveryResults);
+        self::assertSame(['email' => DeliveryStatus::Sent, 'slack' => DeliveryStatus::Skipped], $this->channelsOf($uid));
+        self::assertStringEndsWith('] nothing left to deliver', (string)($this->get(FeedbackRepository::class)->findByUid($uid)['delivery_log'] ?? ''));
+    }
+
+    /**
+     * Scenario: Slack configured later
+     */
+    #[Test]
+    public function channelEnabledLaterDoesNotRunForOlderFeedback(): void
+    {
+        $slackRuns = 0;
+        $email = $this->createChannel('email', static fn(): DeliveryResult => DeliveryResult::failure('email', 'Connection refused'));
+        $slack = $this->createChannel('slack', static function () use (&$slackRuns): DeliveryResult {
+            $slackRuns++;
+            return DeliveryResult::success('slack');
+        });
+        $processor = $this->createProcessor([$email, $slack]);
+        $uid = $processor->process($this->createSubmission(), $this->configuration(['slack']))->feedbackUid;
+
+        $this->deliverAgain($processor, $uid, $this->configuration());
+
+        self::assertSame(0, $slackRuns);
+        self::assertSame(['email' => DeliveryStatus::Failed], $this->channelsOf($uid));
+    }
+
+    /**
+     * Requirement: Feedback without channel status
+     * Scenario: Failed feedback from before the update
+     */
+    #[Test]
+    public function feedbackWithoutChannelStatusRunsAllEnabledChannels(): void
+    {
+        $repository = $this->get(FeedbackRepository::class);
+        $uid = $repository->add($this->createSubmission(), null);
+        $repository->updateDeliveryStatus($uid, DeliveryStatus::Failed, 'email: FAILED Connection refused');
+        $email = $this->createChannel('email', static fn(): DeliveryResult => DeliveryResult::success('email'));
+        $slack = $this->createChannel('slack', static fn(): DeliveryResult => DeliveryResult::success('slack'));
+
+        $retry = $this->deliverAgain($this->createProcessor([$email, $slack]), $uid, $this->configuration());
+
+        self::assertCount(2, $retry->deliveryResults);
+        self::assertSame(['email' => DeliveryStatus::Sent, 'slack' => DeliveryStatus::Sent], $this->channelsOf($uid));
+    }
+
+    /**
      * Requirement: Delivery status (a failure to write the status does not turn the submission into an error)
      */
     #[Test]
@@ -287,6 +379,21 @@ final class SubmissionProcessorTest extends FunctionalTestCase
         } catch (ScreenshotStorageException) {
             self::assertNull($this->get(FeedbackRepository::class)->findByUid(1));
         }
+    }
+
+    private function deliverAgain(SubmissionProcessor $processor, int $uid, OpinionConfiguration $configuration): ProcessingResult
+    {
+        $record = $this->get(FeedbackRepository::class)->findByUid($uid) ?? [];
+
+        return $processor->deliverStored($uid, $this->createSubmission()->withStoredFeedback($uid, null), null, $configuration, (string)($record['delivery_log'] ?? ''), FeedbackRepository::deliveryChannelsOf($record));
+    }
+
+    /**
+     * @return array<string, DeliveryStatus>|null
+     */
+    private function channelsOf(int $uid): ?array
+    {
+        return FeedbackRepository::deliveryChannelsOf($this->get(FeedbackRepository::class)->findByUid($uid) ?? []);
     }
 
     /**

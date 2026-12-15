@@ -34,7 +34,7 @@ return [
         1 => [
             'showitem' => 'status,source,category,severity,be_user,message,pins,
             --div--;opinion.messages:tx_opinion_feedback.tab.details, client_info, system_info, context, context_at_end,
-            --div--;opinion.messages:tx_opinion_feedback.tab.delivery, delivery_status, delivery_attempts, delivery_log, backend_url',
+            --div--;opinion.messages:tx_opinion_feedback.tab.delivery, delivery_status, delivery_channels, delivery_attempts, delivery_log, backend_url',
         ],
     ],
     'columns' => [
@@ -158,6 +158,11 @@ return [
                 'default' => DeliveryStatus::Pending->value,
                 'readOnly' => true,
             ],
+        ],
+        // Delivery status per channel identifier, e.g. {"email": "sent", "slack": "failed"}
+        'delivery_channels' => [
+            'label' => 'opinion.messages:tx_opinion_feedback.delivery_channels',
+            'config' => $readOnlyJson,
         ],
         'delivery_attempts' => [
             'label' => 'opinion.messages:tx_opinion_feedback.delivery_attempts',

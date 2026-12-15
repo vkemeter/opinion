@@ -59,6 +59,7 @@ final readonly class Redeliverer
             $screenshot?->getOriginalFile(),
             $configuration,
             (string)($record['delivery_log'] ?? ''),
+            FeedbackRepository::deliveryChannelsOf($record),
         );
     }
 

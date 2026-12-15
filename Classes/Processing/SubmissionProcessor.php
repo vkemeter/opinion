@@ -61,18 +61,39 @@ final readonly class SubmissionProcessor
     }
 
     /**
-     * Delivers an already stored feedback through all enabled channels and records the result.
+     * Delivers an already stored feedback and records the result per channel.
+     *
+     * Without stored channel statuses (first attempt, or a record from before they existed) every enabled
+     * channel runs. With them, only the channels of the feedback run that have not been delivered yet:
+     * channels are fixed at the first delivery, and a channel disabled or removed since becomes skipped.
      *
      * @param string|null $previousLog log of the earlier attempts when delivering again; the new results are appended with a timestamp
+     * @param array<string, DeliveryStatus>|null $channels stored delivery status per channel identifier
      */
-    public function deliverStored(int $feedbackUid, Submission $submission, ?File $screenshot, OpinionConfiguration $configuration, ?string $previousLog = null): ProcessingResult
+    public function deliverStored(int $feedbackUid, Submission $submission, ?File $screenshot, OpinionConfiguration $configuration, ?string $previousLog = null, ?array $channels = null): ProcessingResult
     {
         $results = [];
         $identifiers = [];
+        $statuses = $channels ?? [];
         foreach ($this->deliveryChannels as $channel) {
-            $identifiers[] = $channel->getIdentifier();
-            if (!in_array($channel->getIdentifier(), $configuration->disabledDeliveryChannels, true)) {
-                $results[] = $this->deliver($channel, $submission, $screenshot, $configuration, $feedbackUid);
+            $identifier = $channel->getIdentifier();
+            $identifiers[] = $identifier;
+            if ($channels !== null && ($channels[$identifier] ?? DeliveryStatus::Sent) === DeliveryStatus::Sent) {
+                continue;
+            }
+            if (in_array($identifier, $configuration->disabledDeliveryChannels, true)) {
+                if ($channels !== null) {
+                    $statuses[$identifier] = DeliveryStatus::Skipped;
+                }
+                continue;
+            }
+            $result = $this->deliver($channel, $submission, $screenshot, $configuration, $feedbackUid);
+            $results[] = $result;
+            $statuses[$identifier] = $result->success ? DeliveryStatus::Sent : DeliveryStatus::Failed;
+        }
+        foreach (array_diff_key($statuses, array_flip($identifiers)) as $identifier => $status) {
+            if ($status !== DeliveryStatus::Sent) {
+                $statuses[$identifier] = DeliveryStatus::Skipped;
             }
         }
         $unknownIdentifiers = array_diff($configuration->disabledDeliveryChannels, $identifiers);
@@ -80,8 +101,8 @@ final readonly class SubmissionProcessor
             $this->logger->warning('Unknown delivery channels in disabledDeliveryChannels: {identifiers}', ['identifiers' => implode(', ', $unknownIdentifiers)]);
         }
 
-        $status = $this->determineStatus($results);
-        $log = $results === [] ? 'no delivery channel enabled' : implode("\n", array_map(
+        $status = $this->determineStatus($statuses);
+        $log = $results === [] ? ($channels === null ? 'no delivery channel enabled' : 'nothing left to deliver') : implode("\n", array_map(
             static fn(DeliveryResult $result): string => sprintf('%s: %s %s', $result->channel, $result->success ? 'OK' : 'FAILED', $result->message),
             $results,
         ));
@@ -89,7 +110,7 @@ final readonly class SubmissionProcessor
             $log = ltrim($previousLog . "\n" . sprintf('[%s] ', $this->clock->now()->format('Y-m-d H:i')) . $log);
         }
         try {
-            $this->feedbackRepository->updateDeliveryStatus($feedbackUid, $status, $log);
+            $this->feedbackRepository->updateDeliveryStatus($feedbackUid, $status, $log, array_map(static fn(DeliveryStatus $status): string => $status->value, $statuses));
         } catch (\Throwable $exception) {
             // The feedback is stored and delivered already; an error here would make the user send it again
             $this->logger->error('Delivery status {status} of feedback {uid} could not be stored: {message}', [
@@ -122,19 +143,14 @@ final readonly class SubmissionProcessor
     }
 
     /**
-     * @param list<DeliveryResult> $results
+     * @param array<string, DeliveryStatus> $statuses
      */
-    private function determineStatus(array $results): DeliveryStatus
+    private function determineStatus(array $statuses): DeliveryStatus
     {
-        if ($results === []) {
-            return DeliveryStatus::Skipped;
-        }
-        foreach ($results as $result) {
-            if (!$result->success) {
-                return DeliveryStatus::Failed;
-            }
+        if (in_array(DeliveryStatus::Failed, $statuses, true)) {
+            return DeliveryStatus::Failed;
         }
 
-        return DeliveryStatus::Sent;
+        return in_array(DeliveryStatus::Sent, $statuses, true) ? DeliveryStatus::Sent : DeliveryStatus::Skipped;
     }
 }
