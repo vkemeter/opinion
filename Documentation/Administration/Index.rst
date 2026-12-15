@@ -39,13 +39,14 @@ Search and filter
 Detail view
     The full message and the screenshot (click to open it in full size) or
     the video with a download link side by side, below them the status, for
-    administrators the delivery status,
+    administrators the delivery status, the status of each delivery channel,
     the number of delivery attempts and the log. Then the conversation with
     the form to save, and the collected details as sections that are
     collapsed until you click them; for a video the context at the end of
     the recording is one of them (*At the end of the recording*) when it
     differs from the start. For feedback that is *Failed* or *Pending*, the button
-    :guilabel:`Deliver again` starts a new delivery attempt right away; it
+    :guilabel:`Deliver again` starts a new delivery attempt right away through
+    the channels that have not delivered yet; it
     ignores :confval:`extconf-redelivermaxattempts`. The result is shown as a
     message and appended to the log.
 
@@ -97,6 +98,17 @@ Delivery status
     :confval:`extconf-disableddeliverychannels`).
     *Not delivered* feedback is never delivered again.
 
+Delivery status per channel
+    Each feedback also keeps the status of every channel it was delivered
+    through, for example *email* sent and *slack* failed; the detail view
+    lists them. A new attempt runs only the channels that have not delivered
+    yet, so a failed Slack post never sends the email a second time. The
+    channels of a feedback are fixed at its first delivery: a channel enabled
+    or configured later is not used for older feedback, and a channel of the
+    feedback that is disabled or removed later counts as *Not delivered* for
+    that channel. Feedback stored before channel statuses existed has none;
+    its next attempt runs every enabled channel once, as before.
+
 ..  _administration-redeliver:
 
 Deliver feedback again
@@ -104,8 +116,8 @@ Deliver feedback again
 
 A feedback stays *Failed* or *Pending* when its delivery did not succeed,
 for example while the mail server was down. The console command
-`opinion:redeliver` delivers these records again, oldest first, through all
-enabled delivery channels.
+`opinion:redeliver` delivers these records again, oldest first, through the
+channels that have not delivered yet.
 
 ..  code-block:: bash
 
@@ -161,6 +173,16 @@ screenshot and video files, conversation messages and read state.
 `closed`), and is combined with the age. An unknown
 status or a negative `--days` stops the command before anything is deleted.
 
+Every run also deletes captures that belong to no feedback record, for
+example files left behind when a database was reset to an older state, and
+the thumbnails made from them. `--days` and `--status` do not apply to them,
+but a file is only deleted when it is older than one hour, so a submission
+that is storing its files right now is never touched. The summary says how
+many of the deleted files belonged to no feedback. Month and year folders of
+the storage that are empty afterwards are deleted as well; the storage keeps
+its root and its processing folder, and new feedback creates missing folders
+again.
+
 The command exits with a non-zero code when a record or file could not be
 deleted.
 
@@ -177,7 +199,10 @@ Data and privacy
 *   Screenshots are stored in a non-public file storage below `var/opinion/`,
     outside the web root. They are delivered only through the feedback module
     in the backend, to administrators and to the sender of the feedback. The
-    TYPO3 file dump URL (`eID=dumpFile`) always answers `403` for them.
+    TYPO3 file dump URL (`eID=dumpFile`) always answers `403` for them. In the
+    :guilabel:`Filelist` they have no public URL, so the storage "Opinion
+    screenshots" lists them without thumbnail and preview, and no thumbnail
+    of them is written to the processing folder.
 *   Videos are stored and delivered like screenshots. The email never
     carries a video, it links the detail view instead. Video is off by
     default (:confval:`extconf-videoenabled`); the dialog tells the sender

@@ -223,6 +223,40 @@ final class RedelivererTest extends FunctionalTestCase
     }
 
     /**
+     * Scenario: Sent channel not repeated
+     * Scenario: Failed feedback from before the update
+     */
+    #[Test]
+    public function redeliverRunsOnlyUndeliveredChannelsAndGivesLegacyRecordsChannelStatuses(): void
+    {
+        $repository = $this->get(FeedbackRepository::class);
+        $submission = new Submission(message: 'Teaser', category: 'bug', severity: Severity::Normal, source: Source::Backend, backendUserUid: 1, createdAt: new \DateTimeImmutable('2026-10-09 12:00:00'));
+        $withChannels = $repository->add($submission, null);
+        $repository->updateDeliveryStatus($withChannels, DeliveryStatus::Failed, 'slack: FAILED HTTP 500', ['email' => 'sent', 'slack' => 'failed']);
+        $legacy = $repository->add($submission, null);
+        $repository->updateDeliveryStatus($legacy, DeliveryStatus::Failed, 'email: FAILED Connection refused');
+        $runs = [];
+        $channels = array_map(function (string $identifier) use (&$runs): DeliveryChannelInterface {
+            $channel = self::createStub(DeliveryChannelInterface::class);
+            $channel->method('getIdentifier')->willReturn($identifier);
+            $channel->method('deliver')->willReturnCallback(static function (Submission $submission) use (&$runs, $identifier): DeliveryResult {
+                $runs[] = $identifier;
+                return DeliveryResult::success($identifier);
+            });
+            return $channel;
+        }, ['email', 'slack']);
+        $redeliverer = $this->createRedeliverer($channels);
+        $configuration = new OpinionConfiguration(true, ['team@example.com'], '[Opinion]', 180);
+
+        $redeliverer->redeliver($withChannels, $configuration);
+        $redeliverer->redeliver($legacy, $configuration);
+
+        // Only Slack for the first record, every enabled channel for the legacy record
+        self::assertSame(['slack', 'email', 'slack'], $runs);
+        self::assertSame(['email' => DeliveryStatus::Sent, 'slack' => DeliveryStatus::Sent], FeedbackRepository::deliveryChannelsOf($repository->findByUid($legacy) ?? []));
+    }
+
+    /**
      * @param list<Submission> $delivered receives every delivered submission
      */
     private function createCapturingChannel(array &$delivered): DeliveryChannelInterface

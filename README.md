@@ -8,7 +8,7 @@ The full documentation is on
 Collects feedback from editors: a description, a category and severity, an
 optional screenshot or (when switched on) video of the current browser tab and
 details about browser and TYPO3. Every submission is stored as a record and
-delivered by email.
+delivered by email and, when switched on, to a Slack channel.
 
 The dialog opens from two places:
 
@@ -52,7 +52,7 @@ the latest feedback.
   `post_max_size = 12M`)
 
 > [!WARNING]
-> The branch `typo3-v13` has the features of 2.3.1 and gets no releases. Use it at your own
+> The branch `typo3-v13` has the features of 2.4.0 and gets no releases. Use it at your own
 > risk: `composer require vkemeter/opinion:dev-typo3-v13`.
 
 ## Installation
@@ -88,6 +88,8 @@ Admin Tools → Settings → Extension Configuration → `opinion`:
 | `enabled` | `1` | `0` hides the triggers and rejects submissions |
 | `videoEnabled` | `0` | `1` offers a video of the tab as an alternative to the screenshot |
 | `videoMaxDuration` | `60` | Maximum video length in seconds (10–300); the server accepts at most this × 160 KB |
+| `slackEnabled` | `0` | `1` also posts every feedback to `slackWebhookUrl` (without screenshot or video) |
+| `slackWebhookUrl` | – | Slack incoming webhook URL (`https://hooks.slack.com/services/…`); a secret, never logged |
 
 Without valid recipients the feedback is still stored, its delivery status is
 "failed".
@@ -148,7 +150,10 @@ vendor/bin/typo3 opinion:redeliver --dry-run
 
 It skips records with `redeliverMaxAttempts` attempts and can run as a
 Scheduler task. In the admin module, the detail view of an undelivered
-feedback has a button "Deliver again" for a single record.
+feedback has a button "Deliver again" for a single record. Each feedback keeps
+a delivery status per channel (e.g. email sent, Slack failed); a new attempt
+runs only the channels that have not delivered yet, so the email is never sent
+twice.
 
 ### Cleanup
 

@@ -23,7 +23,8 @@ Extension configuration
     :default: (empty)
 
     Comma-separated identifiers of delivery channels that do not deliver
-    feedback. The email channel has the identifier `email`; a
+    feedback. The email channel has the identifier `email`, the Slack channel
+    `slack`; a
     :ref:`custom channel <developer-delivery-channel>` is switched off by the
     identifier it returns from :php:`getIdentifier()`. Unknown identifiers are
     ignored and logged as warning. Empty means every channel delivers.
@@ -178,6 +179,61 @@ Extension configuration
     the conversation, the message field, the conversation column of the list
     and the badge on the module menu, and rejects new messages. Stored
     messages are kept and deleted by `opinion:cleanup` as before.
+
+..  _configuration-slack:
+
+Slack
+=====
+
+The tab :guilabel:`Slack` of the extension configuration posts every feedback
+into a Slack channel as well, next to the email. It is off by default.
+
+..  confval:: slackEnabled
+    :name: extconf-slackenabled
+    :type: boolean
+    :default: 0
+
+    `1`: every feedback is also posted to :confval:`extconf-slackwebhookurl`.
+    `0`: no Slack messages, as if `slack` were listed in
+    :confval:`extconf-disableddeliverychannels`, also when a URL is set.
+    Switched on without a valid `https` URL, the Slack channel fails and the
+    feedback gets the delivery status *Failed*.
+
+..  confval:: slackWebhookUrl
+    :name: extconf-slackwebhookurl
+    :type: string
+    :default: (empty)
+
+    URL of a Slack incoming webhook, for example
+    `https://hooks.slack.com/services/T000/B000/XXXX`. Create it in Slack
+    under :guilabel:`Apps > Incoming Webhooks` for the channel that should
+    receive the feedback. Only `https` URLs are accepted.
+
+    The URL is a secret: anyone who knows it can post into the channel. It
+    never appears in the delivery log, the system log or the admin module.
+    Keep it out of version control, for example by setting it from an
+    environment variable in :file:`config/system/additional.php`:
+
+    ..  code-block:: php
+
+        $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['opinion']['slackWebhookUrl'] = getenv('OPINION_SLACK_WEBHOOK_URL') ?: '';
+
+The message contains category, severity and the start of the message as
+title, the message (shortened to 2000 characters), the sender's name, the
+number of pins, the reported URL and a link to the detail view in the backend.
+It says whether a screenshot or video exists, but never sends them: captures
+stay in the installation and are opened through the link. Text from the
+feedback is escaped, so it cannot notify a channel (`<!channel>`) or create
+links.
+
+..  note::
+    With Slack switched on, the message text, the sender's name and the reported URL
+    leave the installation for Slack. The email address of the sender, the
+    collected details, screenshots and videos are not sent.
+
+Only feedback submitted after Slack was switched on is posted; older feedback is
+not posted when it is delivered again (see
+:ref:`delivery status per channel <administration-redeliver>`).
 
 ..  _configuration-video:
 

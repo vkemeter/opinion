@@ -27,6 +27,7 @@ final readonly class OpinionConfiguration
      * @param string $reopenStatus status of a closed feedback after a reply of its sender; open and configured
      * @param bool $videoEnabled the dialog offers a video of the tab as capture
      * @param int $videoMaxDuration maximum length of a video in seconds, 10–300
+     * @param string $slackWebhookUrl Slack incoming webhook URL, a secret; the channel runs only when switched on (slackEnabled)
      */
     public function __construct(
         public bool $enabled,
@@ -45,6 +46,7 @@ final readonly class OpinionConfiguration
         public string $reopenStatus = 'in_progress',
         public bool $videoEnabled = false,
         public int $videoMaxDuration = 60,
+        public string $slackWebhookUrl = '',
     ) {}
 
     /**

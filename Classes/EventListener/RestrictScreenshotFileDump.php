@@ -7,9 +7,6 @@ namespace Vkemeter\Opinion\EventListener;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Resource\Event\ModifyFileDumpEvent;
-use TYPO3\CMS\Core\Resource\File;
-use TYPO3\CMS\Core\Resource\FileReference;
-use TYPO3\CMS\Core\Resource\ProcessedFile;
 use Vkemeter\Opinion\Storage\ScreenshotStorageResolver;
 
 /**
@@ -26,18 +23,7 @@ final readonly class RestrictScreenshotFileDump
 
     public function __invoke(ModifyFileDumpEvent $event): void
     {
-        $file = $event->getFile();
-        $originalFile = match (true) {
-            $file instanceof File => $file,
-            $file instanceof ProcessedFile, $file instanceof FileReference => $file->getOriginalFile(),
-            default => null,
-        };
-        if ($originalFile === null) {
-            return;
-        }
-
-        $screenshotStorage = $this->storageResolver->findStorage();
-        if ($screenshotStorage !== null && $originalFile->getStorage()->getUid() === $screenshotStorage->getUid()) {
+        if ($this->storageResolver->contains($event->getFile())) {
             $event->setResponse(new Response(statusCode: 403));
         }
     }

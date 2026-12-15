@@ -217,6 +217,24 @@ final class RedeliverCommandTest extends FunctionalTestCase
     }
 
     /**
+     * Scenario: Sent channel not repeated
+     */
+    #[Test]
+    public function sentChannelIsNotDeliveredAgain(): void
+    {
+        $repository = $this->get(FeedbackRepository::class);
+        $uid = $this->feedbackUids['failed'];
+        $repository->updateDeliveryStatus($uid, DeliveryStatus::Failed, 'email: OK sent', ['email' => 'sent', 'jira' => 'failed']);
+
+        $this->runCommand([]);
+
+        $record = $repository->findByUid($uid) ?? [];
+        self::assertSame('sent', $record['delivery_status'] ?? null, 'the channel that no longer exists is skipped');
+        self::assertSame(['email' => DeliveryStatus::Sent, 'jira' => DeliveryStatus::Skipped], FeedbackRepository::deliveryChannelsOf($record));
+        self::assertSame(1, substr_count((string)($record['delivery_log'] ?? ''), 'email: OK'), 'no second email');
+    }
+
+    /**
      * @param array<string, string|bool> $input
      */
     private function runCommand(array $input): CommandTester

@@ -14,6 +14,11 @@ export default [
     languageOptions: { sourceType: 'script' },
   },
   {
+    // Loaded as classic script by the promo page
+    files: ['Build/Pages/**/*.js'],
+    languageOptions: { ecmaVersion: 'latest', sourceType: 'script', globals: globals.browser },
+  },
+  {
     files: ['Tests/Browser/**/*.mjs', 'Build/Pages/**/*.mjs'],
     languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { ...globals.node, ...globals.browser } },
   },

@@ -47,6 +47,9 @@ This creates
     conversations and their read state,
 *   the file storage "Opinion screenshots" with the base path `var/opinion/`.
 
+After an update, editors may need to reload the page without cache once, see
+:ref:`known-problems`.
+
 The dashboard widgets need the TYPO3 dashboard, which is optional:
 
 ..  code-block:: bash

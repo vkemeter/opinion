@@ -43,6 +43,12 @@ final readonly class ExtensionConfigurationProvider implements ConfigurationProv
         )));
         $reopenStatus = trim((string)($settings['reopenStatus'] ?? 'in_progress'));
         $reopenStatus = in_array($reopenStatus, $statusValues, true) && !in_array($reopenStatus, $closedStatuses, true) ? $reopenStatus : $statusValues[0];
+        $slackWebhookUrl = trim((string)($settings['slackWebhookUrl'] ?? ''));
+        $disabledDeliveryChannels = GeneralUtility::trimExplode(',', (string)($settings['disabledDeliveryChannels'] ?? ''), true);
+        // Switched off, the Slack channel behaves exactly like a disabled channel
+        if (!(bool)($settings['slackEnabled'] ?? false) && !in_array('slack', $disabledDeliveryChannels, true)) {
+            $disabledDeliveryChannels[] = 'slack';
+        }
 
         return new OpinionConfiguration(
             enabled: (bool)($settings['enabled'] ?? true),
@@ -56,7 +62,7 @@ final readonly class ExtensionConfigurationProvider implements ConfigurationProv
             deniedUrlParameters: GeneralUtility::trimExplode(',', (string)($settings['deniedUrlParameters'] ?? self::DEFAULT_DENIED_URL_PARAMETERS), true),
             redeliverMaxAttempts: max(0, (int)($settings['redeliverMaxAttempts'] ?? self::DEFAULT_REDELIVER_MAX_ATTEMPTS)),
             rateLimit: max(0, (int)($settings['rateLimit'] ?? self::DEFAULT_RATE_LIMIT)),
-            disabledDeliveryChannels: GeneralUtility::trimExplode(',', (string)($settings['disabledDeliveryChannels'] ?? ''), true),
+            disabledDeliveryChannels: $disabledDeliveryChannels,
             conversationEnabled: (bool)($settings['conversation'] ?? true),
             categories: ConfiguredValueList::parse((string)($settings['categories'] ?? ''), OpinionConfiguration::DEFAULT_CATEGORIES),
             statuses: $statuses,
@@ -64,6 +70,7 @@ final readonly class ExtensionConfigurationProvider implements ConfigurationProv
             reopenStatus: $reopenStatus,
             videoEnabled: (bool)($settings['videoEnabled'] ?? false),
             videoMaxDuration: max(10, min(300, (int)($settings['videoMaxDuration'] ?? self::DEFAULT_VIDEO_MAX_DURATION))),
+            slackWebhookUrl: $slackWebhookUrl,
         );
     }
 

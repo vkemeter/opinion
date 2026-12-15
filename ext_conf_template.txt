@@ -37,6 +37,14 @@ redeliverMaxAttempts = 5
 # cat=storage; type=int+; label=LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:extconf.retentionDays
 retentionDays = 180
 
+# customcategory=slack=LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:extconf.category.slack
+
+# cat=slack; type=boolean; label=LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:extconf.slackEnabled
+slackEnabled = 0
+
+# cat=slack; type=string; label=LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:extconf.slackWebhookUrl
+slackWebhookUrl =
+
 # customcategory=video=LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:extconf.category.video
 
 # cat=video; type=boolean; label=LLL:EXT:opinion/Resources/Private/Language/locallang.xlf:extconf.videoEnabled

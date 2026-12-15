@@ -102,7 +102,7 @@ docs-test: ## Render the documentation in test mode (fails on warnings)
 pages: ## Build the promo page into .Build/pages/ (needs install-browser)
 	rm -rf .Build/pages
 	mkdir -p .Build/pages/images
-	cp -R Build/Pages/index.html Build/Pages/styles.css Build/Pages/favicon.svg Build/Pages/illustrations Build/Pages/media .Build/pages/
+	cp -R Build/Pages/index.html Build/Pages/styles.css Build/Pages/nav.js Build/Pages/favicon.svg Build/Pages/illustrations Build/Pages/media .Build/pages/
 	cp Documentation/Images/Opinion-Logo.svg Documentation/Images/fonda.png .Build/pages/images/
 	node Build/Pages/build-images.mjs .Build/pages/images
 

@@ -7,9 +7,13 @@ namespace Vkemeter\Opinion\Tests\Functional\Command;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
+use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Console\CommandRegistry;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Database\ConnectionPool;
+use TYPO3\CMS\Core\Resource\File;
+use TYPO3\CMS\Core\Resource\ResourceFactory;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 use Vkemeter\Opinion\Domain\Severity;
 use Vkemeter\Opinion\Domain\Source;
@@ -43,6 +47,8 @@ final class CleanupCommandTest extends FunctionalTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // The files of the storage outlive the database of the previous test
+        GeneralUtility::rmdir(Environment::getVarPath() . '/opinion', true);
         $this->get(ScreenshotStorageInstaller::class)->install();
         foreach (['old' => '-40 days', 'recent' => '-10 days'] as $key => $age) {
             $createdAt = new \DateTimeImmutable($age);
@@ -261,6 +267,143 @@ final class CleanupCommandTest extends FunctionalTestCase
     }
 
     /**
+     * Scenario: All feedback
+     * Requirement: Retention cleanup (reproduction of the report of 2026-12-15)
+     */
+    #[Test]
+    public function cleanupOfAllFeedbackLeavesNoCaptureFileOrFolder(): void
+    {
+        $createdAt = new \DateTimeImmutable('-40 days');
+        $video = $this->get(ScreenshotStorage::class)->store("\x00\x00\x00\x18ftypisom", 'mp4', $createdAt);
+        $this->get(FeedbackRepository::class)->add($this->createSubmission($createdAt), null, $video);
+
+        $tester = $this->runCommand(['--days' => '0']);
+
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
+        self::assertSame(0, $this->countCaptureFiles());
+        self::assertSame([], $this->listStorage(), 'no file and no year or month folder is left');
+    }
+
+    /**
+     * Scenario: Capture without feedback
+     * Scenario: Submission in progress
+     * Scenario: Referenced capture of a kept record
+     */
+    #[Test]
+    public function orphanedCapturesOlderThanAnHourAreDeleted(): void
+    {
+        $old = $this->createOrphan('-2 days');
+        $young = $this->createOrphan('-10 minutes');
+
+        $tester = $this->runCommand([]);
+
+        self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
+        self::assertStringContainsString('Deleted 1 feedback record(s), 2 file(s) and 3 message(s)', $this->display($tester));
+        self::assertStringContainsString('1 of the files belonged to no feedback', $this->display($tester));
+        self::assertFileDoesNotExist($old);
+        self::assertFileExists($young);
+        self::assertFileExists($this->screenshotPaths['recent']);
+        self::assertSame(2, $this->countCaptureFiles());
+    }
+
+    /**
+     * Scenario: Dry run with orphaned captures
+     */
+    #[Test]
+    public function dryRunReportsOrphanedCapturesWithoutDeleting(): void
+    {
+        $orphans = [$this->createOrphan('-2 days'), $this->createOrphan('-3 days'), $this->createOrphan('-4 days')];
+
+        $tester = $this->runCommand(['--dry-run' => true]);
+
+        self::assertStringContainsString('Would delete 1 feedback record(s), 4 file(s)', $this->display($tester));
+        self::assertStringContainsString('3 of the files belonged to no feedback', $this->display($tester));
+        foreach ($orphans as $path) {
+            self::assertFileExists($path);
+        }
+    }
+
+    /**
+     * Scenario: Orphan that cannot be deleted
+     */
+    #[Test]
+    public function orphanThatCannotBeDeletedIsReported(): void
+    {
+        $orphan = $this->createOrphan('-2 days');
+        chmod(dirname($orphan), 0555);
+        try {
+            $tester = $this->runCommand([]);
+        } finally {
+            chmod(dirname($orphan), 0775);
+        }
+
+        self::assertFileExists($orphan);
+        self::assertSame(Command::FAILURE, $tester->getStatusCode());
+        self::assertStringContainsString(basename($orphan), $this->display($tester));
+    }
+
+    /**
+     * Scenario: Last capture of a month
+     * Scenario: Month with a remaining capture
+     * Scenario: Storage root and processing folder
+     */
+    #[Test]
+    public function foldersLeftEmptyAreDeletedAndOthersStay(): void
+    {
+        $oldMonth = dirname($this->screenshotPaths['old']);
+        $kept = $this->createOrphan('-10 minutes', '-10 days');
+
+        $this->runCommand([]);
+
+        self::assertDirectoryDoesNotExist($oldMonth);
+        self::assertDirectoryExists(dirname($kept));
+        self::assertDirectoryExists(Environment::getVarPath() . '/opinion');
+
+        $this->runCommand(['--days' => '0']);
+        self::assertFileExists($kept, 'the young orphan keeps its folder');
+
+        $stored = $this->get(ScreenshotStorage::class)->store(base64_decode(self::PNG_BASE64, true), 'png', new \DateTimeImmutable('-400 days'));
+        self::assertFileExists(Environment::getVarPath() . '/opinion' . $stored->getIdentifier(), 'missing folders are created again');
+    }
+
+    /**
+     * Scenario: Thumbnail of a deleted capture
+     */
+    #[Test]
+    public function thumbnailOfADeletedCaptureIsDeletedToo(): void
+    {
+        $original = $this->get(ResourceFactory::class)->getFileObjectFromCombinedIdentifier(
+            $this->get(ScreenshotStorageResolver::class)->findStorage()?->getUid() . ':' . substr($this->screenshotPaths['old'], strlen(Environment::getVarPath() . '/opinion')),
+        );
+        self::assertInstanceOf(File::class, $original);
+        $processingFolder = $original->getStorage()->getProcessingFolder($original);
+        // Written like the core's image processing does: a file in the processing folder plus its record
+        $thumbnailIdentifier = $processingFolder->getIdentifier() . 'preview.png';
+        $thumbnailPath = Environment::getVarPath() . '/opinion' . $thumbnailIdentifier;
+        copy($this->screenshotPaths['recent'], $thumbnailPath);
+        $connection = $this->get(ConnectionPool::class)->getConnectionForTable('sys_file_processedfile');
+        $connection->insert('sys_file_processedfile', [
+            'storage' => $original->getStorage()->getUid(),
+            'original' => $original->getUid(),
+            'identifier' => $thumbnailIdentifier,
+            'name' => 'preview.png',
+            'task_type' => 'Image.Preview',
+            'configuration' => serialize([]),
+            'configurationsha1' => sha1(serialize([])),
+            'checksum' => 'test',
+            'width' => 1,
+            'height' => 1,
+        ]);
+
+        // Storing the original cached "no processed files" for it; a real thumbnail comes from a later request
+        $this->get(CacheManager::class)->getCache('runtime')->flush();
+        $this->runCommand([]);
+
+        self::assertSame(0, $connection->count('*', 'sys_file_processedfile', ['original' => $original->getUid()]));
+        self::assertFileDoesNotExist($thumbnailPath);
+    }
+
+    /**
      * @param array<string, string|bool> $input
      */
     private function runCommand(array $input): CommandTester
@@ -277,6 +420,50 @@ final class CleanupCommandTest extends FunctionalTestCase
     private function display(CommandTester $tester): string
     {
         return (string)preg_replace('/\s+/', ' ', $tester->getDisplay());
+    }
+
+    /**
+     * Stores a capture without feedback record; $age sets its modification time, $folderDate its month folder.
+     *
+     * @return string absolute path of the file
+     */
+    private function createOrphan(string $age, string $folderDate = '-60 days'): string
+    {
+        $file = $this->get(ScreenshotStorage::class)->store(base64_decode(self::PNG_BASE64, true), 'png', new \DateTimeImmutable($folderDate));
+        $time = new \DateTimeImmutable($age);
+        $path = Environment::getVarPath() . '/opinion' . $file->getIdentifier();
+        touch($path, $time->getTimestamp());
+        $this->get(ConnectionPool::class)->getConnectionForTable('sys_file')
+            ->update('sys_file', ['modification_date' => $time->getTimestamp()], ['uid' => $file->getUid()]);
+        // The resource factory keeps this object, the cleanup gets the same instance
+        $file->updateProperties(['modification_date' => $time->getTimestamp()]);
+
+        return $path;
+    }
+
+    private function countCaptureFiles(): int
+    {
+        return $this->get(ConnectionPool::class)->getConnectionForTable('sys_file')
+            ->count('*', 'sys_file', ['storage' => $this->get(ScreenshotStorageResolver::class)->findStorage()?->getUid()]);
+    }
+
+    /**
+     * Files and folders of the storage, without the processing folder.
+     *
+     * @return list<string>
+     */
+    private function listStorage(): array
+    {
+        $root = Environment::getVarPath() . '/opinion';
+        $entries = [];
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::SELF_FIRST) as $entry) {
+            $relative = substr((string)$entry, strlen($root));
+            if (!str_starts_with($relative, '/_processed_')) {
+                $entries[] = $relative;
+            }
+        }
+
+        return $entries;
     }
 
     private function countReferences(int $feedbackUid): int

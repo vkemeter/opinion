@@ -62,8 +62,21 @@
 							>{f:translate(extensionName: 'opinion', key: 'module.show.attempts', arguments: {count: record.delivery_attempts})}</span
 						>
 					</p>
+					<f:if condition="{deliveryChannels}">
+						<ul class="list-unstyled">
+							<f:for each="{deliveryChannels}" key="channel" as="channelStatus">
+								<li>
+									<code>{channel}</code>
+									<f:render
+										partial="FeedbackModule/Badges"
+										section="Delivery"
+										arguments="{status: channelStatus}" />
+								</li>
+							</f:for>
+						</ul>
+					</f:if>
 					<f:if condition="{record.delivery_log}">
-						<pre class="text-wrap">{record.delivery_log}</pre>
+						<pre>{record.delivery_log}</pre>
 					</f:if>
 					<f:if condition="{canRedeliver}">
 						<form

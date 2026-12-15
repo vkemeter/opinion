@@ -2,7 +2,7 @@
 
 ## Unreleased (branch typo3-v13)
 
-TYPO3 v13.4 LTS support on its own branch, with the features of 2.3.1
+TYPO3 v13.4 LTS support on its own branch, with the features of 2.4.0
 (listed below). The main branch stays on TYPO3 v14. No releases: install
 `vkemeter/opinion:dev-typo3-v13`.
 
@@ -10,13 +10,40 @@ TYPO3 v13.4 LTS support on its own branch, with the features of 2.3.1
   settings).
 - Update from an earlier state of this branch: run
   `vendor/bin/typo3 extension:setup` for the new columns `video`,
-  `context_at_end`, `backend_url` and `pins`.
+  `context_at_end`, `backend_url`, `pins` and `delivery_channels`.
 - No upgrade wizard: installations on TYPO3 v13 start with this branch. The
   notes on the wizard in the sections below do not apply.
 - Own translations of categories and statuses are registered with
   `SYS/locallangXMLOverride` for
   `EXT:opinion/Resources/Private/Language/locallang.xlf` instead of
   `LANG/resourceOverrides`.
+
+## 2.4.0 – 2026-12-15
+
+- Slack delivery channel: with the new settings `slackEnabled` and
+  `slackWebhookUrl` (tab *Slack*), every feedback is also posted to a Slack
+  incoming webhook. The
+  message has category, severity, the message, the sender's name, the
+  reported URL and a link to the detail view; screenshots, videos and the
+  sender's email address are never sent. Feedback text is escaped, so it
+  cannot notify a channel or create links. The URL never appears in a log.
+  Off by default, which keeps the email-only behaviour.
+- Delivery status per channel: each feedback records whether every channel
+  succeeded, and the detail view lists them. *Deliver again* and
+  `opinion:redeliver` run only the channels that have not delivered yet, so a
+  failed Slack post never sends the email a second time. A channel enabled
+  later is not used for older feedback. Run the database compare (new column
+  `delivery_channels`). Failed feedback stored before this version has no
+  channel status; its next attempt runs every enabled channel once.
+- `opinion:cleanup` also deletes screenshots and videos that belong to no
+  feedback record (older than one hour), for example files left behind after
+  the database was reset, and removes month and year folders of the storage
+  that it left empty. Thumbnails of deleted captures go with them.
+- The Filelist no longer shows broken thumbnails and previews for the storage
+  "Opinion screenshots": screenshots and videos have no public URL there, and
+  no thumbnails of them are written to the processing folder.
+- The delivery log in the detail view keeps its line breaks again: each
+  channel and each attempt is on its own line.
 
 ## 2.3.1 – 2026-11-28
 
