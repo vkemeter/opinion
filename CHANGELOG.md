@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.4.0 – 2026-12-15
 
 - Slack delivery channel: with the new settings `slackEnabled` and
   `slackWebhookUrl` (tab *Slack*), every feedback is also posted to a Slack
