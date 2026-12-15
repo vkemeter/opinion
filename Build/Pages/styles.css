@@ -596,7 +596,7 @@ code {
 
 @supports (animation-timeline: view()) {
   body {
-    timeline-scope: --jump, --sections, --screenshots, --video, --details, --backend, --open-feedback, --email, --options, --channels;
+    timeline-scope: --jump, --sections, --screenshots, --video, --details, --backend, --open-feedback, --delivery, --options, --channels;
   }
 
   .jump {
@@ -637,8 +637,8 @@ code {
     view-timeline-name: --open-feedback;
   }
 
-  #email {
-    view-timeline-name: --email;
+  #delivery {
+    view-timeline-name: --delivery;
   }
 
   #options {
@@ -756,6 +756,8 @@ code {
       /* Room for the inset focus ring; the indicator subtracts it again */
       padding: 1rem var(--link-pad);
       animation: current linear none;
+      /* The timeline of its section, named in the link's data-timeline */
+      animation-timeline: attr(data-timeline type(<custom-ident>));
       animation-range: exit-crossing 0% exit-crossing 100%;
 
       /* Inside the list (a scroll container) an outer ring would be cut off at the top and bottom */
@@ -770,38 +772,6 @@ code {
 
     li:is(:hover, :has(:focus-visible)) {
       anchor-name: --hover;
-    }
-
-    li:nth-child(1) a {
-      animation-timeline: --screenshots;
-    }
-
-    li:nth-child(2) a {
-      animation-timeline: --video;
-    }
-
-    li:nth-child(3) a {
-      animation-timeline: --details;
-    }
-
-    li:nth-child(4) a {
-      animation-timeline: --backend;
-    }
-
-    li:nth-child(5) a {
-      animation-timeline: --open-feedback;
-    }
-
-    li:nth-child(6) a {
-      animation-timeline: --email;
-    }
-
-    li:nth-child(7) a {
-      animation-timeline: --options;
-    }
-
-    li:nth-child(8) a {
-      animation-timeline: --channels;
     }
   }
 

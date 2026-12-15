@@ -20,22 +20,19 @@
   <nav class="bar" aria-label="Sections">
     <a class="bar__home" href="#top" aria-label="Opinion: back to the top"><img src="images/Opinion-Logo.svg" width="200" height="81" alt=""></a>
     <ul id="bar-menu" popover>
-        <li><a href="#screenshots">Screenshots</a></li>
-        <li><a href="#video">Video</a></li>
-        <li><a href="#details">Collected details</a></li>
-        <li><a href="#backend">Backend</a></li>
-        <li><a href="#open-feedback">Open feedback</a></li>
-        <li><a href="#email">Email</a></li>
-        <li><a href="#options">Options</a></li>
-        <li><a href="#channels">Own channels</a></li>
+        <li><a href="#screenshots" data-timeline="--screenshots">Screenshots</a></li>
+        <li><a href="#video" data-timeline="--video">Video</a></li>
+        <li><a href="#details" data-timeline="--details">Collected details</a></li>
+        <li><a href="#backend" data-timeline="--backend">Backend</a></li>
+        <li><a href="#open-feedback" data-timeline="--open-feedback">Open feedback</a></li>
+        <li><a href="#delivery" data-timeline="--delivery">Delivery channels</a></li>
+        <li><a href="#options" data-timeline="--options">Options</a></li>
+        <li><a href="#channels" data-timeline="--channels">Own channels</a></li>
     </ul>
     <button class="bar__toggle" type="button" popovertarget="bar-menu" aria-label="Sections">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
-    <script type="module">
-      const menu = document.getElementById('bar-menu');
-      menu.addEventListener('click', (event) => event.target.closest('a') && menu.matches(':popover-open') && menu.hidePopover());
-    </script>
+    <script src="nav.js" defer></script>
   </nav>
   <header class="hero">
     <div class="wrap">
@@ -64,7 +61,7 @@
           <li><a href="#details"><img src="illustrations/details.svg" width="96" height="96" alt="">Collected details</a></li>
           <li><a href="#backend"><img src="illustrations/backend.svg" width="96" height="96" alt="">Backend</a></li>
           <li><a href="#open-feedback"><img src="illustrations/open-feedback.svg" width="96" height="96" alt="">Open feedback</a></li>
-          <li><a href="#email"><img src="illustrations/email.svg" width="96" height="96" alt="">Email</a></li>
+          <li><a href="#delivery"><img src="illustrations/email.svg" width="96" height="96" alt="">Delivery channels</a></li>
           <li><a href="#options"><img src="illustrations/options.svg" width="96" height="96" alt="">Options</a></li>
           <li><a href="#channels"><img src="illustrations/channels.svg" width="96" height="96" alt="">Own channels</a></li>
         </ul>
@@ -235,14 +232,32 @@
         </figure>
       </div>
     </section>
-    <section class="detail" id="email" aria-labelledby="email-title">
+    <section class="detail" id="delivery" aria-labelledby="delivery-title">
       <div class="wrap">
         <div class="detail__text">
           <div class="detail__head">
             <img src="illustrations/email.svg" width="96" height="96" alt="">
-            <h2 id="email-title">Email</h2>
+            <h2 id="delivery-title">Delivery channels</h2>
           </div>
+          <p>Every feedback is stored first and then handed to each delivery channel: by email, to Slack, or both. Each channel keeps its own delivery status, so a failed channel is tried again on its own.</p>
+          <h3 id="email">Email</h3>
           <p>Each feedback entry goes to the recipients set in the extension configuration. The sender is the reply-to address, so an answer reaches the editor directly.</p>
+          <ul>
+            <li>Subject with category, severity and the start of the message.</li>
+            <li>The screenshot inline and attached, a video as a link to the detail view.</li>
+            <li>The collected details as tables.</li>
+          </ul>
+          <h3 id="slack">Slack</h3>
+          <p>Switched on, every feedback also arrives as a message in a Slack channel of your choice, through an incoming webhook.</p>
+          <ul>
+            <li>Category, severity, the message, the sender and the reported URL, with a link to the feedback in the backend.</li>
+            <li>Screenshots and videos stay in TYPO3; the message only says that they exist.</li>
+            <li>Mentions such as <code>&lt;!channel&gt;</code> in the feedback text are shown as text and notify nobody.</li>
+            <li>When Slack is down, &ldquo;Deliver again&rdquo; posts to Slack only, and the email is not sent twice.</li>
+          </ul>
+          <div class="shots">
+            <a class="shot" href="images/Slack-full.webp"><img src="images/Slack-crop.webp" width="1280" height="303" loading="lazy" alt="A feedback message in Slack: the heading Bug/normal with the start of the message, the message, From: admin, the reported URL and the link Open in the backend. The mention &lt;!channel&gt; at the start is shown as plain text."></a>
+          </div>
         </div>
       <figure class="laptop">
         <div class="laptop__screen">
@@ -268,8 +283,8 @@
           </div>
           <p>Administrators decide in the extension configuration what Opinion collects and where it sends feedback.</p>
           <ul>
-            <li>Post every feedback to a Slack channel as well, with a link to the backend. Screenshots and videos stay in TYPO3.</li>
-            <li>Switch off a delivery channel by its identifier, for example <code>email</code>. With every channel off, feedback is only stored.</li>
+            <li>Switch Slack on and set its webhook URL. It is off by default.</li>
+            <li>Switch off a delivery channel by its identifier, for example <code>email</code> or <code>slack</code>. With every channel off, feedback is only stored.</li>
             <li>Switch video recording on and set its maximum length.</li>
             <li>Switch off single collected details.</li>
             <li>Set your own categories and statuses, the recipients and a subject prefix.</li>

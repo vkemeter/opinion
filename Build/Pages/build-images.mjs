@@ -28,6 +28,8 @@ const screenshots = {
   CollectedDetails: { dir: own, crop: [250, 140, 1030, 580] },
   Email: { dir: own, crop: [320, 60, 960, 540] },
   ExtensionConfiguration: { dir: own, crop: [170, 170, 960, 540] },
+  // A message of the manual test in the demo, beside the text: no crop, its own ratio
+  Slack: { dir: own },
 };
 const widths = { crop: 1280, full: 1600 };
 
