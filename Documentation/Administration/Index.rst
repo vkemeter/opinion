@@ -217,7 +217,10 @@ Data and privacy
 *   Screenshots are stored in a non-public file storage below `var/opinion/`,
     outside the web root. They are delivered only through the feedback module
     in the backend, to administrators and to the sender of the feedback. The
-    TYPO3 file dump URL (`eID=dumpFile`) always answers `403` for them.
+    TYPO3 file dump URL (`eID=dumpFile`) always answers `403` for them. In the
+    :guilabel:`Filelist` they have no public URL, so the storage "Opinion
+    screenshots" lists them without thumbnail and preview, and no thumbnail
+    of them is written to the processing folder.
 *   Videos are stored and delivered like screenshots. The email never
     carries a video, it links the detail view instead. Video is off by
     default (:confval:`extconf-videoenabled`); the dialog tells the sender

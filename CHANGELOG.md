@@ -21,6 +21,9 @@
   feedback record (older than one hour), for example files left behind after
   the database was reset, and removes month and year folders of the storage
   that it left empty. Thumbnails of deleted captures go with them.
+- The Filelist no longer shows broken thumbnails and previews for the storage
+  "Opinion screenshots": screenshots and videos have no public URL there, and
+  no thumbnails of them are written to the processing folder.
 - The delivery log in the detail view keeps its line breaks again: each
   channel and each attempt is on its own line.
 
