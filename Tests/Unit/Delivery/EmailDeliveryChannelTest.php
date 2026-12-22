@@ -27,18 +27,19 @@ use Vkemeter\Opinion\Storage\ScreenshotStorageResolver;
 final class EmailDeliveryChannelTest extends UnitTestCase
 {
     /**
-     * @return iterable<string, array{string, string, string}>
+     * @return iterable<string, array{string, string, string, 3?: int}>
      */
     public static function subjectDataProvider(): iterable
     {
-        yield 'short message' => ['[Opinion]', 'Image is cropped.', '[Opinion] [Bug/high] Image is cropped.'];
-        yield 'whitespace is collapsed' => ['[Opinion]', "Image\n\nis   cropped.", '[Opinion] [Bug/high] Image is cropped.'];
+        yield 'short message' => ['[Opinion]', 'Image is cropped.', '[Opinion] #123 [Bug/high] Image is cropped.'];
+        yield 'whitespace is collapsed' => ['[Opinion]', "Image\n\nis   cropped.", '[Opinion] #123 [Bug/high] Image is cropped.'];
         yield 'long message is cut after 60 characters' => [
             '[Opinion]',
             str_repeat('ä', 70),
-            '[Opinion] [Bug/high] ' . str_repeat('ä', 60) . '…',
+            '[Opinion] #123 [Bug/high] ' . str_repeat('ä', 60) . '…',
         ];
-        yield 'empty prefix' => ['', 'Image is cropped.', '[Bug/high] Image is cropped.'];
+        yield 'empty prefix' => ['', 'Image is cropped.', '#123 [Bug/high] Image is cropped.'];
+        yield 'not stored yet' => ['[Opinion]', 'Image is cropped.', '[Opinion] [Bug/high] Image is cropped.', 0];
     }
 
     /**
@@ -47,10 +48,10 @@ final class EmailDeliveryChannelTest extends UnitTestCase
      */
     #[Test]
     #[DataProvider('subjectDataProvider')]
-    public function buildSubjectContainsPrefixCategorySeverityAndMessageStart(string $prefix, string $message, string $expected): void
+    public function buildSubjectContainsPrefixUidCategorySeverityAndMessageStart(string $prefix, string $message, string $expected, int $feedbackUid = 123): void
     {
         $subject = $this->createChannel()->buildSubject(
-            new Submission($message, 'bug', Severity::High, Source::Frontend, 1, new \DateTimeImmutable()),
+            new Submission($message, 'bug', Severity::High, Source::Frontend, 1, new \DateTimeImmutable(), feedbackUid: $feedbackUid),
             new OpinionConfiguration(true, ['team@example.com'], $prefix, 180),
             'Bug',
         );

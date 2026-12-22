@@ -38,10 +38,12 @@
 		"saschaegerer/phpstan-typo3": "^3.0",
 		"ssch/typo3-rector": "^3.17",
 		"typo3/cms-dashboard": "^14.3",
+		"typo3/cms-reactions": "^14.3",
 		"typo3/testing-framework": "^9.5"
 	},
 	"suggest": {
-		"typo3/cms-dashboard": "Dashboard widgets for open feedback, new messages and the latest feedback"
+		"typo3/cms-dashboard": "Dashboard widgets for open feedback, new messages and the latest feedback",
+		"typo3/cms-reactions": "Webhook for ticket systems to set the status of a feedback"
 	},
 	"autoload": {
 		"psr-4": {

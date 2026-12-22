@@ -139,6 +139,104 @@ undelivered afterwards.
 To retry regularly, add a Scheduler task :guilabel:`Execute console commands`
 with the command `opinion:redeliver`, for example every 30 minutes.
 
+..  _administration-webhook:
+
+Status webhook for ticket systems
+=================================
+
+When feedback is turned into tickets, a ticket system can set the status of
+the feedback itself, so feedback done in the ticket system no longer shows up
+as open. The webhook is a reaction of the TYPO3 extension
+`reactions <https://docs.typo3.org/c/typo3/cms-reactions/main/en-us/Index.html>`__,
+which provides the URL, the secret and the record management. Install it and
+update the database schema:
+
+..  code-block:: bash
+
+    composer require typo3/cms-reactions
+    vendor/bin/typo3 extension:setup
+
+Then create a reaction in :guilabel:`Integrations > Reactions`:
+
+#.  Choose the type :guilabel:`Opinion: set feedback status` and a name, for
+    example the name of the ticket system. The name appears in the log.
+#.  Copy the generated secret before saving; it is stored hashed and cannot
+    be shown again.
+#.  Optionally fill in the :guilabel:`Status mapping`, one entry per line,
+    from the status name of the ticket system to a status of the feedback
+    (see :confval:`extconf-statuses`). Names are matched case-insensitively.
+    A configured status value, such as `closed`, works without an entry.
+
+    ..  code-block:: text
+
+        Done=closed
+        In Progress=in_progress
+        Won't Do=closed
+
+Create one reaction per ticket system, each with its own secret and
+mapping. Disabling a reaction or setting an end time stops it at once.
+
+Every email and Slack message starts with the uid of the feedback, for
+example `[Opinion] #123 [Bug/high] The teaser image is cropped`, so the
+ticket system knows the uid when the ticket is created from the delivery.
+
+The ticket system sends the uid and its status as JSON:
+
+..  code-block:: bash
+
+    curl -X POST 'https://example.com/typo3/reaction/<identifier>' \
+        -H 'x-api-key: <secret>' \
+        -H 'Content-Type: application/json' \
+        -d '{"uid": 123, "status": "Done"}'
+
+..  list-table::
+    :header-rows: 1
+
+    *   - Response
+        - Meaning
+    *   - `200`
+        - The status is set, or it already had this value. The body is
+          `{"success": true, "uid": 123, "status": "closed"}`.
+    *   - `400`
+        - The body has no positive integer `uid` (a string of digits is
+          accepted) or no string `status`.
+    *   - `401`
+        - The secret is wrong.
+    *   - `404`
+        - No feedback with this uid, or the reaction does not exist, is
+          disabled or outside its start and end time.
+    *   - `422`
+        - The status is neither in the mapping nor a configured status.
+
+A status change by the webhook works like one by an administrator without a
+message: it does not deliver anything, does not change the delivery status
+and adds nothing to the conversation. Each change and each rejected request
+is logged in the log channel `opinion` with the uid and the name of the
+reaction.
+
+Jira Automation
+    Rule with the trigger *Issue transitioned* and the action *Send web
+    request* to the reaction URL, method `POST`, header `x-api-key`, custom
+    data `{"uid": {{issue.customfield_10050}}, "status": "{{issue.status.name}}"}`,
+    where the custom field holds the feedback uid (or extract it from the
+    summary with `{{issue.summary.match("#(\d+)")}}`).
+
+GitLab
+    A webhook for issue events goes to a small CI job or a tool such as n8n,
+    which reads the uid from the issue title and posts the request above
+    with the issue state (`opened`, `closed`) and a mapping such as
+    `closed=closed`.
+
+..  note::
+
+    Reactions are handled before the backend login. The backend IP mask
+    (`[BE][IPmaskList]`) and the maintenance mode do not apply to them, and a
+    web server that blocks `/typo3/` from the internet blocks the webhook as
+    well. Treat the secret like a password; a new secret revokes the old one.
+    The extension never logs the secret or the request body; failed requests
+    rejected by the reactions extension itself are logged by TYPO3 according
+    to its log configuration.
+
 ..  _administration-upgrade:
 
 Upgrade to version 2
@@ -243,3 +341,5 @@ Data and privacy
     admin panel (frontend feedback) and in the page module (frontend and
     backend feedback); names of senders are not shown.
 *   `opinion:cleanup` enforces the retention period.
+*   The status webhook (:ref:`administration-webhook`) receives only a uid and
+    a status; it sends no feedback data back.

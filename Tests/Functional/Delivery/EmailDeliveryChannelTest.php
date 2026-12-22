@@ -149,6 +149,30 @@ final class EmailDeliveryChannelTest extends FunctionalTestCase
     }
 
     /**
+     * Requirement: Detail view link in the email (Feedback without video, Backend URL unknown)
+     */
+    #[Test]
+    public function everyEmailNamesTheUidAndLinksTheDetailView(): void
+    {
+        $base = new Submission('The menu closes too early.', 'bug', Severity::Normal, Source::Backend, 2, new \DateTimeImmutable(), backendUrl: 'https://example.com/typo3');
+
+        $this->get(EmailDeliveryChannel::class)->deliver($base->withStoredFeedback(123, null), null, $this->configuration());
+
+        $email = $this->getSentEmail();
+        $link = 'https://example.com/typo3/module/opinion/feedback/show?uid=123';
+        self::assertStringContainsString('<a href="' . $link . '">#123</a>', (string)$email->getHtmlBody());
+        self::assertStringContainsString('Feedback: #123 ' . $link, (string)$email->getTextBody());
+
+        $withoutUrl = new Submission('The menu closes too early.', 'bug', Severity::Normal, Source::Backend, 2, new \DateTimeImmutable());
+        $this->get(EmailDeliveryChannel::class)->deliver($withoutUrl->withStoredFeedback(123, null), null, $this->configuration());
+
+        $email = $this->getSentEmail();
+        self::assertStringContainsString('#123', (string)$email->getHtmlBody());
+        self::assertStringNotContainsString('feedback/show', (string)$email->getHtmlBody());
+        self::assertStringContainsString("Feedback: #123\n", (string)$email->getTextBody());
+    }
+
+    /**
      * Scenario: Video feedback
      * Scenario: Same module
      */

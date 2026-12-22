@@ -65,6 +65,7 @@ final readonly class EmailDeliveryChannel implements DeliveryChannelInterface
                 // Only where the recording ended elsewhere
                 'contextAtEnd' => $submission->contextAtEnd !== $submission->context ? $this->dataFlattener->flatten($submission->contextAtEnd) : [],
                 'hasScreenshot' => $screenshot instanceof File,
+                'detailUrl' => $this->buildDetailUrl($submission),
                 'video' => $this->buildVideoLink($submission),
             ]);
 
@@ -103,10 +104,18 @@ final readonly class EmailDeliveryChannel implements DeliveryChannelInterface
 
         return [
             'size' => number_format($submission->videoFile->getSize() / 1024 / 1024, 1),
-            'url' => $submission->backendUrl !== '' && $submission->feedbackUid > 0
-                ? $submission->backendUrl . '/module/opinion/feedback/show?uid=' . $submission->feedbackUid
-                : '',
+            'url' => $this->buildDetailUrl($submission),
         ];
+    }
+
+    /**
+     * Detail view of the feedback in the feedback module, '' when the backend URL is unknown.
+     */
+    private function buildDetailUrl(Submission $submission): string
+    {
+        return $submission->backendUrl !== '' && $submission->feedbackUid > 0
+            ? $submission->backendUrl . '/module/opinion/feedback/show?uid=' . $submission->feedbackUid
+            : '';
     }
 
     /**

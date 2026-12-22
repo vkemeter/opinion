@@ -7,6 +7,7 @@ use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigura
 use Symfony\Component\DependencyInjection\Reference;
 use TYPO3\CMS\Backend\View\BackendViewFactory;
 use TYPO3\CMS\Dashboard\WidgetRegistry;
+use TYPO3\CMS\Reactions\ReactionRegistry;
 use Vkemeter\Opinion\Dashboard\LatestFeedbackWidget;
 use Vkemeter\Opinion\Dashboard\ModuleButtonProvider;
 use Vkemeter\Opinion\Dashboard\NumberWithButtonWidget;
@@ -14,13 +15,19 @@ use Vkemeter\Opinion\Dashboard\OpenFeedbackDataProvider;
 use Vkemeter\Opinion\Dashboard\UnreadConversationsDataProvider;
 
 return static function (ContainerConfigurator $configurator, ContainerBuilder $containerBuilder): void {
+    $services = $configurator->services();
+    $services->defaults()->autowire()->autoconfigure()->private();
+
+    // EXT:reactions is optional: the reaction class cannot be loaded without it
+    if ($containerBuilder->hasDefinition(ReactionRegistry::class)) {
+        $services->load('Vkemeter\\Opinion\\Reaction\\', '../Classes/Reaction/*');
+    }
+
     // EXT:dashboard is optional: without it WidgetRegistry is missing and the widget classes cannot be loaded
     if (!$containerBuilder->hasDefinition(WidgetRegistry::class)) {
         return;
     }
 
-    $services = $configurator->services();
-    $services->defaults()->autowire()->autoconfigure()->private();
     $services->load('Vkemeter\\Opinion\\Dashboard\\', '../Classes/Dashboard/*');
 
     $label = static fn(string $key): string => 'opinion.messages:dashboard.' . $key;

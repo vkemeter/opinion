@@ -568,6 +568,15 @@
             <trans-unit id="extconf.slackWebhookUrl">
                 <source>Slack webhook URL: incoming webhook (https://hooks.slack.com/services/…) that receives the messages. Treat it as a secret.</source>
             </trans-unit>
+            <trans-unit id="reaction.setStatus">
+                <source>Opinion: set feedback status</source>
+            </trans-unit>
+            <trans-unit id="reaction.statusMap">
+                <source>Status mapping</source>
+            </trans-unit>
+            <trans-unit id="reaction.statusMap.description">
+                <source>One entry per line: status name of the ticket system=status of the feedback, e.g. "Done=closed". Names are matched case-insensitively. A configured status value is accepted without an entry.</source>
+            </trans-unit>
             <trans-unit id="extconf.category.email">
                 <source>Email</source>
             </trans-unit>

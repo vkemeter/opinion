@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- Status webhook for ticket systems: with the TYPO3 extension `reactions`
+  (`typo3/cms-reactions`, suggested, not required) installed, administrators
+  create a reaction of the type *Opinion: set feedback status*. A ticket
+  system posts `{"uid": 123, "status": "Done"}` to its URL with the secret in
+  the header `x-api-key`, and the feedback gets the status. Each reaction has
+  its own status mapping (for example `Done=closed`); configured status values
+  work without one. The change is logged, triggers no delivery and adds
+  nothing to the conversation. Run the database compare after installing
+  `reactions` (new column `tx_opinion_status_map` in `sys_reaction`).
+- Every delivery names the feedback uid, so a ticket created from it can
+  refer to the feedback: the email subject and the Slack summary start with
+  `#<uid>` (`[Opinion] #123 [Bug/high] …`), and every email shows the uid
+  with a link to the detail view, also without a video. Update mail filters
+  that match the start of the old subject.
+
 ## 2.4.0 – 2026-12-15
 
 - Slack delivery channel: with the new settings `slackEnabled` and

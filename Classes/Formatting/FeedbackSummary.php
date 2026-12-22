@@ -7,7 +7,8 @@ namespace Vkemeter\Opinion\Formatting;
 use Vkemeter\Opinion\Domain\Submission;
 
 /**
- * One line naming category, severity and the start of the message, e.g. "[Bug/high] The teaser image is cropped".
+ * One line naming uid, category, severity and the start of the message, e.g. "#123 [Bug/high] The teaser image is cropped".
+ * The uid lets a ticket created from the delivery refer to the feedback.
  */
 final class FeedbackSummary
 {
@@ -23,6 +24,8 @@ final class FeedbackSummary
             $message = rtrim(mb_substr($message, 0, self::MESSAGE_LENGTH)) . '…';
         }
 
-        return sprintf('[%s/%s] %s', $categoryLabel, $submission->severity->value, $message);
+        $summary = sprintf('[%s/%s] %s', $categoryLabel, $submission->severity->value, $message);
+
+        return $submission->feedbackUid > 0 ? '#' . $submission->feedbackUid . ' ' . $summary : $summary;
     }
 }
