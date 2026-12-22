@@ -69,7 +69,8 @@ Changes are listed in the [changelog](CHANGELOG.md).
 `extension:setup` creates the tables `tx_opinion_feedback`, `tx_opinion_message`
 and `tx_opinion_read` and the file storage "Opinion screenshots" (see below).
 Updating from version 1, also run `vendor/bin/typo3 upgrade:run opinion_pageUid`
-once. For the dashboard widgets, install `typo3/cms-dashboard`.
+once. For the dashboard widgets, install `typo3/cms-dashboard`; for the status
+webhook, install `typo3/cms-reactions`.
 
 ## Configuration
 
@@ -167,6 +168,24 @@ vendor/bin/typo3 opinion:cleanup --dry-run
 
 To run it regularly, add a Scheduler task "Execute console commands" with the
 command `opinion:cleanup`.
+
+### Status webhook for ticket systems
+
+With `typo3/cms-reactions` installed, an administrator creates a reaction of the
+type "Opinion: set feedback status" (module Integrations > Reactions). A ticket
+system then sets the status of a feedback:
+
+```bash
+curl -X POST 'https://example.com/typo3/reaction/<identifier>' \
+    -H 'x-api-key: <secret>' -H 'Content-Type: application/json' \
+    -d '{"uid": 123, "status": "Done"}'
+```
+
+The field "Status mapping" of the reaction maps the status names of the
+ticket system, one `Name=status` per line (for example `Done=closed`);
+configured status values work without an entry. Every email and Slack message
+starts with the feedback uid (`#123`), so the ticket knows it. The change is
+logged, sends nothing and adds nothing to the conversation.
 
 ## Data and privacy
 

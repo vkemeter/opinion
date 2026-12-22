@@ -22,12 +22,13 @@
     <ul id="bar-menu" popover>
         <li><a href="#screenshots" data-timeline="--screenshots">Screenshots</a></li>
         <li><a href="#video" data-timeline="--video">Video</a></li>
-        <li><a href="#details" data-timeline="--details">Collected details</a></li>
+        <li><a href="#details" data-timeline="--details">Details</a></li>
         <li><a href="#backend" data-timeline="--backend">Backend</a></li>
         <li><a href="#open-feedback" data-timeline="--open-feedback">Open feedback</a></li>
-        <li><a href="#delivery" data-timeline="--delivery">Delivery channels</a></li>
+        <li><a href="#delivery" data-timeline="--delivery">Delivery</a></li>
+        <li><a href="#reactions" data-timeline="--reactions">Reactions</a></li>
         <li><a href="#options" data-timeline="--options">Options</a></li>
-        <li><a href="#channels" data-timeline="--channels">Own channels</a></li>
+        <li><a href="#channels" data-timeline="--channels">Extend</a></li>
     </ul>
     <button class="bar__toggle" type="button" popovertarget="bar-menu" aria-label="Sections">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -62,6 +63,7 @@
           <li><a href="#backend"><img src="illustrations/backend.svg" width="96" height="96" alt="">Backend</a></li>
           <li><a href="#open-feedback"><img src="illustrations/open-feedback.svg" width="96" height="96" alt="">Open feedback</a></li>
           <li><a href="#delivery"><img src="illustrations/email.svg" width="96" height="96" alt="">Delivery channels</a></li>
+          <li><a href="#reactions"><img src="illustrations/reactions.svg" width="96" height="96" alt="">Reactions</a></li>
           <li><a href="#options"><img src="illustrations/options.svg" width="96" height="96" alt="">Options</a></li>
           <li><a href="#channels"><img src="illustrations/channels.svg" width="96" height="96" alt="">Own channels</a></li>
         </ul>
@@ -274,6 +276,37 @@
         </figure>
       </div>
     </section>
+    <section class="detail" id="reactions" aria-labelledby="reactions-title">
+      <div class="wrap">
+        <div class="detail__text">
+          <div class="detail__head">
+            <img src="illustrations/reactions.svg" width="96" height="96" alt="">
+            <h2 id="reactions-title">Reactions from the ticket system</h2>
+          </div>
+          <p>When a feedback becomes a ticket in Jira, GitLab or another ticket system, the ticket system sets its status in TYPO3. Feedback that is done there no longer counts as open.</p>
+          <ul>
+            <li>Every email and Slack message starts with the number of the feedback, for example <code>#123</code>, so the ticket knows which feedback it belongs to.</li>
+            <li>The ticket system calls a reaction of the TYPO3 extension <code>reactions</code> and sends its secret key.</li>
+            <li>Each reaction maps the status names of its ticket system to the statuses of Opinion, for example <code>Done</code> to <code>closed</code>.</li>
+            <li>A status change sends no email and adds nothing to the conversation.</li>
+          </ul>
+          <p><a class="more-link" href="https://docs.typo3.org/p/vkemeter/opinion/main/en-us/Administration/Index.html#administration-webhook">Set up a reaction</a> in the documentation.</p>
+        </div>
+      <figure class="laptop" aria-label="Example: the ticket system posts the feedback number 123 and the status Done with its secret key to the reaction, and TYPO3 answers with the status closed">
+        <div class="laptop__screen">
+          <pre class="code"><code><span class="c"># Request of the ticket system</span>
+<span class="k">POST</span> /typo3/reaction/7f3c2a1e-9b8d-4e6f-a5c4-3b2a1d0e9f8c
+x-api-key: <span class="s">2f9c41…</span>
+Content-Type: application/json
+
+{ <span class="s">"uid"</span>: 123, <span class="s">"status"</span>: <span class="s">"Done"</span> }
+
+<span class="c"># Answer of TYPO3</span>
+<span class="k">200</span> { <span class="s">"success"</span>: true, <span class="s">"uid"</span>: 123, <span class="s">"status"</span>: <span class="s">"closed"</span> }</code></pre>
+        </div>
+      </figure>
+      </div>
+    </section>
     <section class="detail" id="options" aria-labelledby="options-title">
       <div class="wrap">
         <div class="detail__text">
@@ -307,9 +340,9 @@
           <p>A delivery channel is your own PHP class that hands feedback to your ticket system, for example to create a GitLab issue.</p>
           <p><a class="more-link" href="https://docs.typo3.org/p/vkemeter/opinion/main/en-us/Developer/Index.html#developer-delivery-channel">Add a delivery channel</a> in the developer documentation.</p>
         </div>
-      <figure class="laptop">
+      <figure class="laptop" aria-label="PHP example of an own delivery channel">
         <div class="laptop__screen">
-          <pre class="code" aria-label="PHP example of an own delivery channel"><code><span class="k">final readonly class</span> GitLabIssueChannel
+          <pre class="code"><code><span class="k">final readonly class</span> GitLabIssueChannel
     <span class="k">implements</span> DeliveryChannelInterface
 {
     <span class="k">public function</span> getIdentifier(): string { <span class="k">return</span> <span class="s">'gitlab'</span>; }

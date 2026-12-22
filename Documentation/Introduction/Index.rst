@@ -47,6 +47,8 @@ Features
     failed.
 *   **Email delivery** to configurable recipients, the sender as reply-to,
     the screenshot inline and attached, a video as a link to the detail view.
+    The subject starts with the feedback uid, for example `#123`, and the
+    email links the detail view.
 *   **Slack delivery** (optional, off by default) to an incoming webhook:
     summary, message, sender and a link to the detail view, never screenshots
     or videos. Mentions in the feedback text notify nobody.
@@ -57,6 +59,10 @@ Features
 *   **Conversation** per feedback between administrators and the sender, in
     the module and without email; unread messages are counted on the module
     menu entry.
+*   **Status from a ticket system** (with the optional TYPO3 extension
+    `reactions`): a ticket system such as Jira or GitLab sets the status of a
+    feedback through a reaction, with its own mapping of status names. See
+    :ref:`administration-webhook`.
 *   **Feedback per page:** the open feedback of a page in the admin panel and
     in the page module, so a problem is not reported twice.
 *   **Dashboard widgets** for open feedback, new messages and the latest
