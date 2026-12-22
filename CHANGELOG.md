@@ -3,7 +3,7 @@
 ## Unreleased (branch typo3-v13)
 
 TYPO3 v13.4 LTS support on its own branch, with the features of 2.4.0
-(listed below). The main branch stays on TYPO3 v14. No releases: install
+(listed below) and the status webhook. The main branch stays on TYPO3 v14. No releases: install
 `vkemeter/opinion:dev-typo3-v13`.
 
 - Requires TYPO3 v13.4 and the system extension `setup` (link to the user
@@ -17,6 +17,23 @@ TYPO3 v13.4 LTS support on its own branch, with the features of 2.4.0
   `SYS/locallangXMLOverride` for
   `EXT:opinion/Resources/Private/Language/locallang.xlf` instead of
   `LANG/resourceOverrides`.
+- Run `vendor/bin/typo3 extension:setup` after installing `reactions` (TYPO3
+  13.4) for the new column `tx_opinion_status_map`; the module is
+  :guilabel:`System > Reactions` on TYPO3 13.
+- Status webhook for ticket systems: with the TYPO3 extension `reactions`
+  (`typo3/cms-reactions`, suggested, not required) installed, administrators
+  create a reaction of the type *Opinion: set feedback status*. A ticket
+  system posts `{"uid": 123, "status": "Done"}` to its URL with the secret in
+  the header `x-api-key`, and the feedback gets the status. Each reaction has
+  its own status mapping (for example `Done=closed`); configured status values
+  work without one. The change is logged, triggers no delivery and adds
+  nothing to the conversation. Run the database compare after installing
+  `reactions` (new column `tx_opinion_status_map` in `sys_reaction`).
+- Every delivery names the feedback uid, so a ticket created from it can
+  refer to the feedback: the email subject and the Slack summary start with
+  `#<uid>` (`[Opinion] #123 [Bug/high] …`), and every email shows the uid
+  with a link to the detail view, also without a video. Update mail filters
+  that match the start of the old subject.
 
 ## 2.4.0 – 2026-12-15
 

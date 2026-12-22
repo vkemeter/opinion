@@ -1,6 +1,7 @@
 {namespace opinion=Vkemeter\Opinion\ViewHelpers}<f:layout name="SystemEmail" />
 <f:section name="Title">{f:translate(extensionName: 'opinion', key: 'email.headline')}</f:section>
-<f:section name="Main">{f:translate(extensionName: 'opinion', key: 'tx_opinion_feedback.category')}: {opinion:label(list: 'category', value: submission.category) -> f:format.raw()}
+<f:section name="Main">{f:translate(extensionName: 'opinion', key: 'tx_opinion_feedback')}: #{submission.feedbackUid}<f:if condition="{detailUrl}"> {detailUrl -> f:format.raw()}</f:if>
+{f:translate(extensionName: 'opinion', key: 'tx_opinion_feedback.category')}: {opinion:label(list: 'category', value: submission.category) -> f:format.raw()}
 {f:translate(extensionName: 'opinion', key: 'tx_opinion_feedback.severity')}: {f:translate(extensionName: 'opinion', key: 'severity.{submission.severity.value}')}
 {f:translate(extensionName: 'opinion', key: 'tx_opinion_feedback.source')}: {f:translate(extensionName: 'opinion', key: 'source.{submission.source.value}')}
 {f:translate(extensionName: 'opinion', key: 'tx_opinion_feedback.be_user')}: {sender.realName -> f:format.raw()} ({sender.username -> f:format.raw()}) {sender.email -> f:format.raw()}

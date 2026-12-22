@@ -756,6 +756,18 @@
                 <source>Slack webhook URL: incoming webhook (https://hooks.slack.com/services/…) that receives the messages. Treat it as a secret.</source>
                 <target>Slack-Webhook-URL: Incoming Webhook (https://hooks.slack.com/services/…), an den die Nachrichten gehen. Wie ein Passwort behandeln.</target>
             </trans-unit>
+            <trans-unit id="reaction.setStatus">
+                <source>Opinion: set feedback status</source>
+                <target>Opinion: Feedback-Status setzen</target>
+            </trans-unit>
+            <trans-unit id="reaction.statusMap">
+                <source>Status mapping</source>
+                <target>Status-Zuordnung</target>
+            </trans-unit>
+            <trans-unit id="reaction.statusMap.description">
+                <source>One entry per line: status name of the ticket system=status of the feedback, e.g. "Done=closed". Names are matched case-insensitively. A configured status value is accepted without an entry.</source>
+                <target>Ein Eintrag pro Zeile: Statusname im Ticket-System=Status des Feedbacks, z. B. "Done=closed". Groß-/Kleinschreibung der Namen spielt keine Rolle. Ein konfigurierter Statuswert wird auch ohne Eintrag angenommen.</target>
+            </trans-unit>
             <trans-unit id="extconf.category.email">
                 <source>Email</source>
                 <target>E-Mail</target>

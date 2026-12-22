@@ -14,6 +14,19 @@
 				<th
 					align="left"
 					valign="top">
+					{f:translate(extensionName: 'opinion', key: 'tx_opinion_feedback')}
+				</th>
+				<td>
+					<f:if condition="{detailUrl}">
+						<f:then><a href="{detailUrl}">#{submission.feedbackUid}</a></f:then>
+						<f:else>#{submission.feedbackUid}</f:else>
+					</f:if>
+				</td>
+			</tr>
+			<tr>
+				<th
+					align="left"
+					valign="top">
 					{f:translate(extensionName: 'opinion', key: 'tx_opinion_feedback.category')}
 				</th>
 				<td>{opinion:label(list: 'category', value: submission.category)}</td>

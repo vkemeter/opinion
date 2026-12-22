@@ -20,6 +20,7 @@ $EM_CONF[$_EXTKEY] = [
         'conflicts' => [],
         'suggests' => [
             'dashboard' => '13.4.0-13.4.99',
+            'reactions' => '13.4.0-13.4.99',
         ],
     ],
 ];

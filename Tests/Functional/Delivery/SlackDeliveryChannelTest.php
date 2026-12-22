@@ -59,8 +59,8 @@ final class SlackDeliveryChannelTest extends FunctionalTestCase
         self::assertSame(10, $options['timeout'] ?? null);
         $body = (string)$request->getBody();
         $payload = json_decode($body, true, 32, JSON_THROW_ON_ERROR);
-        self::assertSame('[Bug/high] The teaser image is cropped', $payload['text']);
-        self::assertSame('[Bug/high] The teaser image is cropped', $payload['blocks'][0]['text']['text']);
+        self::assertSame('#42 [Bug/high] The teaser image is cropped', $payload['text']);
+        self::assertSame('#42 [Bug/high] The teaser image is cropped', $payload['blocks'][0]['text']['text']);
         self::assertSame('The teaser image is cropped', $payload['blocks'][1]['text']['text']);
         self::assertSame(['From: Jane Doe', '2 pin(s)'], array_column($payload['blocks'][2]['elements'], 'text'));
         self::assertSame('<https://example.com/news|https://example.com/news>', $payload['blocks'][3]['text']['text']);

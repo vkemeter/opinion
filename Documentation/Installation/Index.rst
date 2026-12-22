@@ -56,6 +56,13 @@ The dashboard widgets need the TYPO3 dashboard, which is optional:
 
     composer require typo3/cms-dashboard
 
+The status webhook for ticket systems needs the TYPO3 reactions extension,
+which is optional as well, see :ref:`administration-webhook`:
+
+..  code-block:: bash
+
+    composer require typo3/cms-reactions
+
 Afterwards configure at least the email recipients, see
 :ref:`configuration-extension`.
 
