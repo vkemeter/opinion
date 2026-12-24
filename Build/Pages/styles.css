@@ -244,7 +244,7 @@ code {
 
 .jump {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
   gap: 0.5rem 2rem;
   margin: 0;
   padding: 0;
@@ -596,7 +596,7 @@ code {
 
 @supports (animation-timeline: view()) {
   body {
-    timeline-scope: --jump, --sections, --screenshots, --video, --details, --backend, --open-feedback, --delivery, --options, --channels;
+    timeline-scope: --jump, --sections, --screenshots, --video, --details, --backend, --open-feedback, --delivery, --reactions, --options, --channels;
   }
 
   .jump {
@@ -639,6 +639,10 @@ code {
 
   #delivery {
     view-timeline-name: --delivery;
+  }
+
+  #reactions {
+    view-timeline-name: --reactions;
   }
 
   #options {
