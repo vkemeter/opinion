@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.5.0 – 2026-12-24
 
 - Status webhook for ticket systems: with the TYPO3 extension `reactions`
   (`typo3/cms-reactions`, suggested, not required) installed, administrators
